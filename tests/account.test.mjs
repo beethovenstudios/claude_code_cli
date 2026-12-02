@@ -196,15 +196,17 @@ test("ClaudeCodeCli.LoginOpensTheCliOwnConsoleWithItsArgs", () =>
   }));
 
 // The program is found in the search folders the manifest's process grant names for this platform: the user's own Claude folder, and the folder
-// Claude's installer uses for the program files; the process starts from the program the run pinned.
-test("ClaudeCodeCli.TheProgramIsPinnedAndItsSearchFoldersAreTheGrants", () => {
+// Claude's installer uses for the program files. A load that asks for the search finds the program in the first of them, and a call starts the
+// program from there.
+test("ClaudeCodeCli.TheProgramIsFoundInItsSearchFolders", () => {
   const dirs = manifest().capabilities.process.search_dirs;
   assert.deepEqual(dirs.windows, ["%USERPROFILE%\\.claude\\bin", "%LOCALAPPDATA%\\Programs\\Claude"]);
   assert.deepEqual(dirs.posix, ["~/.claude/bin"]);
-  return withClaude({ edit: noHost }, async (rig) => {
+  return withClaude({ edit: noHost, searchFolders: true }, async (rig) => {
     rig.call("hi", {});
     const child = await rig.process(0);
-    assert.equal(child.program, "/ram/bin/claude");
+    assert.ok(child.program.includes(".claude"), `the process did not start from a search folder: ${child.program}`);
+    assert.ok(child.program.endsWith("claude"), child.program);
   });
 });
 

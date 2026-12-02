@@ -43,6 +43,7 @@ export async function loadPlugin(options = {}) {
       programs,
       settings: options.settings,
       library_settings: options.librarySettings,
+      search_folders: options.searchFolders,
     });
     return { engine, started, id: manifest().id };
   } catch (failure) {

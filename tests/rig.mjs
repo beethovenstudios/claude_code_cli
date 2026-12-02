@@ -51,7 +51,7 @@ export function turnParams(id, text, extra = {}) {
  *   state                  { opens, serves, spawns, dones, ended } the serve exit saw
  */
 export async function withClaude(options, body) {
-  const { engine, started, id } = await loadPlugin({ edit: options.edit, settings: options.settings, librarySettings: options.librarySettings });
+  const { engine, started, id } = await loadPlugin({ edit: options.edit, settings: options.settings, librarySettings: options.librarySettings, searchFolders: options.searchFolders });
   const state = { opens: [], serves: [], spawns: [], dones: [], ended: [], bound: [], verdict: { allow: true } };
   engine.onExit("serve", (frame) => {
     switch (frame.op) {
