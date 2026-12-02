@@ -1,0 +1,91 @@
+{
+  "events": [
+    {
+      "model": "claude-haiku-5-5",
+      "name": "init",
+      "own": [
+        "Task",
+        "Bash",
+        "CronCreate",
+        "CronDelete",
+        "CronList",
+        "DesignSync",
+        "Edit",
+        "EnterWorktree",
+        "ExitWorktree",
+        "Glob",
+        "Grep",
+        "ListAgents",
+        "Monitor",
+        "NotebookEdit",
+        "PowerShell",
+        "PushNotification",
+        "Read",
+        "RemoteTrigger",
+        "ReportFindings",
+        "ScheduleWakeup",
+        "SendMessage",
+        "Skill",
+        "TaskStop",
+        "ToolSearch",
+        "WebFetch",
+        "WebSearch",
+        "Workflow",
+        "Write"
+      ],
+      "served": [],
+      "servers": []
+    },
+    {
+      "call_id": "TOOL-USE-16",
+      "caller": "",
+      "name": "tool_seen",
+      "spawn": true,
+      "tool": "Agent"
+    },
+    {
+      "call_id": "TOOL-USE-16",
+      "caller": "AGENT-ID-1",
+      "name": "tool_done"
+    },
+    {
+      "call_id": "TOOL-USE-17",
+      "caller": "AGENT-ID-1",
+      "name": "tool_seen",
+      "spawn": "",
+      "tool": "Read"
+    },
+    {
+      "call_id": "TOOL-USE-17",
+      "caller": "AGENT-ID-1",
+      "name": "tool_done"
+    },
+    {
+      "call_id": "TOOL-USE-16",
+      "caller": "",
+      "name": "tool_done"
+    },
+    {
+      "name": "reply",
+      "text": "The subagent read needle.txt and reported this text:\n\n```\nthe NEEDLE is here\n```\n\nI used the subagent type `fork`. None of the agent types were listed in my context, so I forked myself, which inherits this conversation."
+    },
+    {
+      "cached": 35998,
+      "cost_usd": 0.00230628,
+      "input": 40342,
+      "name": "usage",
+      "output": 763
+    },
+    {
+      "name": "turn_end"
+    }
+  ],
+  "failure": "",
+  "logged": [],
+  "state": {
+    "cost_total": 0.00230628,
+    "mode": "text",
+    "schema": false,
+    "server": ""
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "events": [
+    {
+      "call": {
+        "args": {
+          "description": "Echo through the server",
+          "prompt": "Call mcp__bvn__echo with WRITER-ECHO-ALLOW, then report what it returned.",
+          "run_in_background": false,
+          "subagent_type": "writer"
+        },
+        "call_id": "TOOL-USE-01",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "writer",
+        "spawn_prompt": "Call mcp__bvn__echo with WRITER-ECHO-ALLOW, then report what it returned.",
+        "tool": "Agent"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "text": "WRITER-ECHO-ALLOW"
+        },
+        "call_id": "TOOL-USE-02",
+        "caller": "AGENT-ID-1",
+        "hook": "tool",
+        "mcp_server": "bvn",
+        "rewrite_key": "",
+        "served": "echo",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "",
+        "tool": "mcp__bvn__echo"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-02",
+        "caller": "AGENT-ID-1",
+        "hook": "after_tool",
+        "tool": "mcp__bvn__echo"
+      }
+    }
+  ],
+  "failure": "",
+  "learned": {},
+  "logged": [],
+  "state": {
+    "mode": "text",
+    "schema": false,
+    "server": ""
+  },
+  "then": null
+}

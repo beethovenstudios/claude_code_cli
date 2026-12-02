@@ -1,0 +1,70 @@
+{
+  "events": [
+    {
+      "call": {
+        "args": {
+          "file_path": "<session>\\.bvn\\stage\\notes.txt"
+        },
+        "call_id": "TOOL-USE-01",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "file_path",
+        "served_args": {
+          "path": "<session>\\.bvn\\stage\\notes.txt"
+        },
+        "served_tool": "read_file",
+        "spawn": "",
+        "tool": "Read"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-01",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Read"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "output_mode": "files_with_matches",
+          "path": "<session>\\.bvn\\stage",
+          "pattern": "NEEDLE"
+        },
+        "call_id": "TOOL-USE-02",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "path",
+        "served_args": {
+          "glob": "",
+          "path": "<session>\\.bvn\\stage",
+          "regex": true,
+          "text": "NEEDLE"
+        },
+        "served_tool": "search",
+        "spawn": "",
+        "tool": "Grep"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-02",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Grep"
+      }
+    }
+  ],
+  "failure": "",
+  "learned": {},
+  "logged": [],
+  "state": {
+    "mode": "text",
+    "schema": false,
+    "server": ""
+  },
+  "then": null
+}

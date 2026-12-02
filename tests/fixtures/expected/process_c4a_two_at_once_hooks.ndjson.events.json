@@ -1,0 +1,173 @@
+{
+  "events": [
+    {
+      "call": {
+        "args": {
+          "description": "T-c3a00001",
+          "prompt": "T-c3a00001",
+          "subagent_type": "bvn_1"
+        },
+        "call_id": "TOOL-USE-01",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "bvn_1",
+        "spawn_prompt": "T-c3a00001",
+        "tool": "Agent"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-01",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Agent"
+      }
+    },
+    {
+      "call": {
+        "args": {},
+        "call_id": "",
+        "caller": "AGENT-01",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "",
+        "tool": ""
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "text": "CC3-ONE"
+        },
+        "call_id": "TOOL-USE-02",
+        "caller": "AGENT-01",
+        "hook": "tool",
+        "mcp_server": "bvn",
+        "rewrite_key": "",
+        "served": "slow",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "",
+        "tool": "mcp__bvn__slow"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "description": "T-c3a00002",
+          "prompt": "T-c3a00002",
+          "subagent_type": "bvn_2"
+        },
+        "call_id": "TOOL-USE-03",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "bvn_2",
+        "spawn_prompt": "T-c3a00002",
+        "tool": "Agent"
+      }
+    },
+    {
+      "call": {
+        "args": {},
+        "call_id": "",
+        "caller": "AGENT-02",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "",
+        "tool": ""
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-03",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Agent"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "text": "CC3-TWO"
+        },
+        "call_id": "TOOL-USE-04",
+        "caller": "AGENT-02",
+        "hook": "tool",
+        "mcp_server": "bvn",
+        "rewrite_key": "",
+        "served": "slow",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "",
+        "tool": "mcp__bvn__slow"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-02",
+        "caller": "AGENT-01",
+        "hook": "after_tool",
+        "tool": "mcp__bvn__slow"
+      }
+    },
+    {
+      "call": {
+        "args": {},
+        "call_id": "",
+        "caller": "AGENT-01",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "",
+        "tool": ""
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-04",
+        "caller": "AGENT-02",
+        "hook": "after_tool",
+        "tool": "mcp__bvn__slow"
+      }
+    },
+    {
+      "call": {
+        "args": {},
+        "call_id": "",
+        "caller": "AGENT-02",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "",
+        "tool": ""
+      }
+    }
+  ],
+  "failure": "",
+  "learned": {},
+  "logged": [],
+  "state": {
+    "mode": "text",
+    "schema": false,
+    "server": ""
+  },
+  "then": null
+}

@@ -1,0 +1,34 @@
+{
+  "events": [
+    {
+      "model": "no-such-model-xyz",
+      "name": "init",
+      "own": [],
+      "served": [],
+      "servers": []
+    },
+    {
+      "auth": false,
+      "name": "error",
+      "text": "There's an issue with the selected model (no-such-model-xyz). It may not exist or you may not have access to it. Run --model to pick a different model."
+    },
+    {
+      "cached": 0,
+      "cost_usd": 0,
+      "input": 0,
+      "name": "usage",
+      "output": 0
+    },
+    {
+      "name": "turn_end"
+    }
+  ],
+  "failure": "",
+  "logged": [],
+  "state": {
+    "cost_total": 0,
+    "mode": "text",
+    "schema": false,
+    "server": ""
+  }
+}

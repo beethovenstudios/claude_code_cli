@@ -1,0 +1,74 @@
+{
+  "events": [
+    {
+      "model": "claude-haiku-5-5",
+      "name": "init",
+      "own": [
+        "Task",
+        "Bash",
+        "CronCreate",
+        "CronDelete",
+        "CronList",
+        "DesignSync",
+        "Edit",
+        "EnterWorktree",
+        "ExitWorktree",
+        "Glob",
+        "Grep",
+        "ListAgents",
+        "Monitor",
+        "NotebookEdit",
+        "PowerShell",
+        "PushNotification",
+        "Read",
+        "RemoteTrigger",
+        "ReportFindings",
+        "ScheduleWakeup",
+        "SendMessage",
+        "Skill",
+        "TaskStop",
+        "ToolSearch",
+        "WebFetch",
+        "WebSearch",
+        "Workflow",
+        "Write"
+      ],
+      "served": [],
+      "servers": []
+    },
+    {
+      "call_id": "TOOL-USE-19",
+      "caller": "",
+      "name": "tool_seen",
+      "spawn": "",
+      "tool": "Read"
+    },
+    {
+      "call_id": "TOOL-USE-19",
+      "caller": "",
+      "name": "tool_done"
+    },
+    {
+      "name": "reply",
+      "text": "The first line of probe.txt is:\n\nSERVED BY BEETHOVEN: the text of probe.txt"
+    },
+    {
+      "cached": 36502,
+      "cost_usd": 0.0014622200000000002,
+      "input": 41000,
+      "name": "usage",
+      "output": 396
+    },
+    {
+      "name": "turn_end"
+    }
+  ],
+  "failure": "",
+  "logged": [],
+  "state": {
+    "cost_total": 0.0014622200000000002,
+    "mode": "text",
+    "schema": false,
+    "server": ""
+  }
+}

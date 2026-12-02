@@ -1,0 +1,146 @@
+{
+  "events": [
+    {
+      "model": "claude-haiku-5-5",
+      "name": "init",
+      "own": [
+        "Task",
+        "Bash",
+        "CronCreate",
+        "CronDelete",
+        "CronList",
+        "DesignSync",
+        "Edit",
+        "EnterWorktree",
+        "ExitWorktree",
+        "Glob",
+        "Grep",
+        "ListAgents",
+        "Monitor",
+        "NotebookEdit",
+        "PowerShell",
+        "PushNotification",
+        "Read",
+        "RemoteTrigger",
+        "ReportFindings",
+        "ScheduleWakeup",
+        "SendMessage",
+        "Skill",
+        "TaskStop",
+        "ToolSearch",
+        "WebFetch",
+        "WebSearch",
+        "Workflow",
+        "Write"
+      ],
+      "served": [],
+      "servers": []
+    },
+    {
+      "call_id": "TOOL-USE-01",
+      "caller": "",
+      "name": "tool_seen",
+      "spawn": "",
+      "tool": "Read"
+    },
+    {
+      "call_id": "TOOL-USE-01",
+      "caller": "",
+      "name": "tool_done"
+    },
+    {
+      "call_id": "TOOL-USE-02",
+      "caller": "",
+      "name": "tool_seen",
+      "spawn": "",
+      "tool": "Edit"
+    },
+    {
+      "call_id": "TOOL-USE-02",
+      "caller": "",
+      "name": "tool_done"
+    },
+    {
+      "call_id": "TOOL-USE-03",
+      "caller": "",
+      "name": "tool_seen",
+      "spawn": "",
+      "tool": "Write"
+    },
+    {
+      "call_id": "TOOL-USE-03",
+      "caller": "",
+      "name": "tool_done"
+    },
+    {
+      "call_id": "TOOL-USE-04",
+      "caller": "",
+      "name": "tool_seen",
+      "spawn": "",
+      "tool": "Edit"
+    },
+    {
+      "call_id": "TOOL-USE-04",
+      "caller": "",
+      "name": "tool_done"
+    },
+    {
+      "call_id": "TOOL-USE-05",
+      "caller": "",
+      "name": "tool_seen",
+      "spawn": "",
+      "tool": "Read"
+    },
+    {
+      "call_id": "TOOL-USE-05",
+      "caller": "",
+      "name": "tool_done"
+    },
+    {
+      "call_id": "TOOL-USE-06",
+      "caller": "",
+      "name": "tool_seen",
+      "spawn": "",
+      "tool": "Edit"
+    },
+    {
+      "call_id": "TOOL-USE-06",
+      "caller": "",
+      "name": "tool_done"
+    },
+    {
+      "call_id": "TOOL-USE-07",
+      "caller": "",
+      "name": "tool_seen",
+      "spawn": "",
+      "tool": "Read"
+    },
+    {
+      "call_id": "TOOL-USE-07",
+      "caller": "",
+      "name": "tool_done"
+    },
+    {
+      "name": "reply",
+      "text": "All five steps ran. Step 4 needed a retry, and the file now differs from what you specified.\n\n1. **Read notes.txt:** Returned three lines: `alpha line`, `beta line`, `gamma line`, plus an empty line 4.\n2. **Edit 'alpha' → 'ALPHA':** Succeeded.\n3. **Write notes.txt with three lines:** Succeeded. The content was `ALPHA line` / `beta line` / `gamma line`, with no trailing newline.\n4. **Edit 'beta' → 'BETA':** The first attempt was refused with `notes.txt changed since you read it; read it again, then retry the edit`. I re-read the file, which showed line 3 as `gamma linedelta line from another writer`. Something other than me had appended text to line 3, with no newline between the two parts. I retried the edit as instructed, and it succeeded. I did not re-read the file after the retry, so the final content is unverified. Expected result: `ALPHA line` / `BETA line` / `gamma linedelta line from another writer`.\n5. **Read big.txt, offset 2000, limit 5:** Returned:\n   - 2000: `line 2000 of the big file`\n   - 2001: `line 2001 of the big file`\n   - 2002: `line 2002 of the big file`\n   - 2003: `line 2003 of the big file`\n   - 2004: `line 2004 of the big file`\n\nEach Read, Edit, and Write also returned a `PostToolUse` hook note reading `AFTER-TOOL-MARK-7731: Beethoven noted this call.` It asked for nothing, so I ignored it beyond reporting it."
+    },
+    {
+      "cached": 164329,
+      "cost_usd": 0.00403969,
+      "input": 169999,
+      "name": "usage",
+      "output": 2528
+    },
+    {
+      "name": "turn_end"
+    }
+  ],
+  "failure": "",
+  "logged": [],
+  "state": {
+    "cost_total": 0.00403969,
+    "mode": "text",
+    "schema": false,
+    "server": ""
+  }
+}

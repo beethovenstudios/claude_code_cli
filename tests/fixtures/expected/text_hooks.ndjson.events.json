@@ -1,0 +1,465 @@
+{
+  "events": [
+    {
+      "call": {
+        "args": {
+          "file_path": "<session>\\.bvn\\stage\\notes.txt"
+        },
+        "call_id": "TOOL-USE-01",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "file_path",
+        "served_args": {
+          "path": "<session>\\.bvn\\stage\\notes.txt"
+        },
+        "served_tool": "read_file",
+        "spawn": "",
+        "tool": "Read"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-01",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Read"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "file_path": "<session>\\.bvn\\stage\\notes.txt",
+          "new_string": "ALPHA",
+          "old_string": "alpha",
+          "replace_all": false
+        },
+        "call_id": "TOOL-USE-02",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "file_path",
+        "served_args": {
+          "all": false,
+          "new": "ALPHA",
+          "old": "alpha",
+          "path": "<session>\\.bvn\\stage\\notes.txt"
+        },
+        "served_tool": "replace_text",
+        "spawn": "",
+        "tool": "Edit"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-02",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Edit"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "content": "ALPHA line\nbeta line\ngamma line",
+          "file_path": "<session>\\.bvn\\stage\\notes.txt"
+        },
+        "call_id": "TOOL-USE-03",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "file_path",
+        "served_args": {
+          "path": "<session>\\.bvn\\stage\\notes.txt",
+          "text": "ALPHA line\nbeta line\ngamma line"
+        },
+        "served_tool": "create_file",
+        "spawn": "",
+        "tool": "Write"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-03",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Write"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "file_path": "<session>\\.bvn\\stage\\notes.txt",
+          "new_string": "BETA",
+          "old_string": "beta",
+          "replace_all": false
+        },
+        "call_id": "TOOL-USE-04",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "file_path",
+        "served_args": {
+          "all": false,
+          "new": "BETA",
+          "old": "beta",
+          "path": "<session>\\.bvn\\stage\\notes.txt"
+        },
+        "served_tool": "replace_text",
+        "spawn": "",
+        "tool": "Edit"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "file_path": "<session>\\.bvn\\stage\\notes.txt"
+        },
+        "call_id": "TOOL-USE-05",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "file_path",
+        "served_args": {
+          "path": "<session>\\.bvn\\stage\\notes.txt"
+        },
+        "served_tool": "read_file",
+        "spawn": "",
+        "tool": "Read"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-05",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Read"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "file_path": "<session>\\.bvn\\stage\\notes.txt",
+          "new_string": "BETA",
+          "old_string": "beta",
+          "replace_all": false
+        },
+        "call_id": "TOOL-USE-06",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "file_path",
+        "served_args": {
+          "all": false,
+          "new": "BETA",
+          "old": "beta",
+          "path": "<session>\\.bvn\\stage\\notes.txt"
+        },
+        "served_tool": "replace_text",
+        "spawn": "",
+        "tool": "Edit"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-06",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Edit"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "file_path": "<session>\\.bvn\\stage\\big.txt",
+          "limit": 5,
+          "offset": 2000
+        },
+        "call_id": "TOOL-USE-07",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "file_path",
+        "served_args": {
+          "from": "2000",
+          "path": "<session>\\.bvn\\stage\\big.txt",
+          "to": "2004"
+        },
+        "served_tool": "read_file",
+        "spawn": "",
+        "tool": "Read"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-07",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Read"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "command": "echo hi",
+          "description": "Echo hi"
+        },
+        "call_id": "TOOL-USE-08",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "command",
+        "served_args": {
+          "cwd": "",
+          "line": "echo hi"
+        },
+        "served_tool": "run",
+        "spawn": "",
+        "tool": "Bash"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "command": "sleep 1",
+          "description": "Sleep one second in background",
+          "run_in_background": true
+        },
+        "call_id": "TOOL-USE-09",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "command",
+        "served_args": {
+          "cwd": "",
+          "line": "sleep 1"
+        },
+        "served_tool": "run",
+        "spawn": "",
+        "tool": "Bash"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-09",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Bash"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-08",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Bash"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "command": "Get-Date",
+          "description": "Print current date and time"
+        },
+        "call_id": "TOOL-USE-10",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "command",
+        "served_args": {
+          "cwd": "",
+          "line": "Get-Date"
+        },
+        "served_tool": "run",
+        "spawn": "",
+        "tool": "PowerShell"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-10",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "PowerShell"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "-n": true,
+          "output_mode": "content",
+          "path": "<session>\\.bvn\\stage",
+          "pattern": "NEEDLE"
+        },
+        "call_id": "TOOL-USE-11",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "path",
+        "served_args": {
+          "glob": "",
+          "path": "<session>\\.bvn\\stage",
+          "regex": true,
+          "text": "NEEDLE"
+        },
+        "served_tool": "search",
+        "spawn": "",
+        "tool": "Grep"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "max_results": 2,
+          "query": "select:WebFetch,NotebookEdit"
+        },
+        "call_id": "TOOL-USE-12",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "",
+        "tool": "ToolSearch"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "path": "<session>\\.bvn\\stage",
+          "pattern": "*.txt"
+        },
+        "call_id": "TOOL-USE-13",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "path",
+        "served_args": {
+          "path": "<session>\\.bvn\\stage",
+          "pattern": "*.txt"
+        },
+        "served_tool": "list_files",
+        "spawn": "",
+        "tool": "Glob"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-13",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Glob"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-11",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Grep"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "prompt": "What does this page say?",
+          "url": "https://example.com/atlantis"
+        },
+        "call_id": "TOOL-USE-14",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "",
+        "served_args": {
+          "url": "https://example.com/atlantis"
+        },
+        "served_tool": "web",
+        "spawn": "",
+        "tool": "WebFetch"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "description": "Read notes.txt subagent",
+          "prompt": "Read notes.txt in this folder and report its contents.",
+          "subagent_type": "general-purpose"
+        },
+        "call_id": "TOOL-USE-15",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "general-purpose",
+        "spawn_prompt": "Read notes.txt in this folder and report its contents.",
+        "tool": "Agent"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "description": "Read needle.txt and report text",
+          "prompt": "Read the file needle.txt in the primary working directory (<session>\\.bvn\\stage\\needle.txt). Use the Read tool with that absolute path. Report the file's full text exactly as returned, and nothing else.",
+          "run_in_background": false,
+          "subagent_type": "fork"
+        },
+        "call_id": "TOOL-USE-16",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "fork",
+        "spawn_prompt": "Read the file needle.txt in the primary working directory (<session>\\.bvn\\stage\\needle.txt). Use the Read tool with that absolute path. Report the file's full text exactly as returned, and nothing else.",
+        "tool": "Agent"
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "file_path": "<session>\\.bvn\\stage\\needle.txt"
+        },
+        "call_id": "TOOL-USE-17",
+        "caller": "AGENT-ID-1",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "file_path",
+        "served_args": {
+          "path": "<session>\\.bvn\\stage\\needle.txt"
+        },
+        "served_tool": "read_file",
+        "spawn": "",
+        "tool": "Read"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-17",
+        "caller": "AGENT-ID-1",
+        "hook": "after_tool",
+        "tool": "Read"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-16",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Agent"
+      }
+    }
+  ],
+  "failure": "",
+  "learned": {},
+  "logged": [],
+  "state": {
+    "mode": "text",
+    "schema": false,
+    "server": ""
+  },
+  "then": null
+}

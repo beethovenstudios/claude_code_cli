@@ -1,0 +1,93 @@
+{
+  "events": [
+    {
+      "call": {
+        "args": {
+          "description": "T-c1a00001",
+          "prompt": "T-c1a00001",
+          "subagent_type": "bvn_1"
+        },
+        "call_id": "TOOL-USE-01",
+        "caller": "",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "bvn_1",
+        "spawn_prompt": "T-c1a00001",
+        "tool": "Agent"
+      }
+    },
+    {
+      "call": {
+        "args": {},
+        "call_id": "",
+        "caller": "AGENT-01",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "",
+        "tool": ""
+      }
+    },
+    {
+      "call": {
+        "args": {
+          "text": "CC1-SUB-ECHO"
+        },
+        "call_id": "TOOL-USE-02",
+        "caller": "AGENT-01",
+        "hook": "tool",
+        "mcp_server": "bvn",
+        "rewrite_key": "",
+        "served": "echo",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "",
+        "tool": "mcp__bvn__echo"
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-02",
+        "caller": "AGENT-01",
+        "hook": "after_tool",
+        "tool": "mcp__bvn__echo"
+      }
+    },
+    {
+      "call": {
+        "args": {},
+        "call_id": "",
+        "caller": "AGENT-01",
+        "hook": "tool",
+        "mcp_server": "",
+        "rewrite_key": "",
+        "served_args": {},
+        "served_tool": "",
+        "spawn": "",
+        "tool": ""
+      }
+    },
+    {
+      "call": {
+        "call_id": "TOOL-USE-01",
+        "caller": "",
+        "hook": "after_tool",
+        "tool": "Agent"
+      }
+    }
+  ],
+  "failure": "",
+  "learned": {},
+  "logged": [],
+  "state": {
+    "mode": "text",
+    "schema": false,
+    "server": ""
+  },
+  "then": null
+}

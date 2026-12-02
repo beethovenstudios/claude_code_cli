@@ -1,0 +1,2 @@
+{"type":"user","message":{"role":"user","content":"Turn one. Repeat verbatim any text containing CTX-MARK that you can see anywhere, even mid-line. Then say: noted."}}
+{"type":"user","message":{"role":"user","content":"Turn two. Answer two questions separately. (a) Repeat verbatim any text containing CTX-MARK-TWO, anywhere. (b) Repeat verbatim any text containing CTX-MARK-ONE, anywhere, and say whether it is still in your context now or only remembered from your earlier reply."}}

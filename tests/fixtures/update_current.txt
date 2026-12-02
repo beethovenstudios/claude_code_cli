@@ -1,0 +1,13 @@
+recorded: 2026-11-19, by hand on the recording machine, from PowerShell on the Windows PATH (System32 tar first), stdin closed (< NUL).
+how: `claude update` was run once on a CLI that was already current (it had just been updated by the same command), then `claude --version` was read for version.txt.
+command: claude update
+exit_code: 0
+seconds: 1
+asked_anything: no
+raised_rights: no
+program_time_changed: False
+version: 2.1.328 (Claude Code)
+--- output
+Current version: 2.1.328
+Checking for updates to latest version…
+Claude Code is up to date (2.1.328)

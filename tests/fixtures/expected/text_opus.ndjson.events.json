@@ -1,0 +1,33 @@
+{
+  "events": [
+    {
+      "model": "claude-opus-5-5",
+      "name": "init",
+      "own": [],
+      "served": [],
+      "servers": []
+    },
+    {
+      "name": "reply",
+      "text": "ready"
+    },
+    {
+      "cached": 0,
+      "cost_usd": 0.005216,
+      "input": 643,
+      "name": "usage",
+      "output": 4
+    },
+    {
+      "name": "turn_end"
+    }
+  ],
+  "failure": "",
+  "logged": [],
+  "state": {
+    "cost_total": 0.005216,
+    "mode": "text",
+    "schema": false,
+    "server": ""
+  }
+}
