@@ -7,6 +7,8 @@
         "web_claude_code_cli__models_on": "Modelos que responde Claude Code",
         "web_claude_code_cli__models_on_help": "Solo se crea una ruta para un modelo marcado. Al principio están marcados los modelos de Claude Code. Un modelo que aparece más tarde empieza sin marcar. Tus propias rutas se conservan esté lo que esté marcado.",
         "web_claude_code_cli__allow_pay_as_you_go": "Permitir pago por uso",
-        "web_claude_code_cli__allow_pay_as_you_go_help": "Usar un modelo cuyo plan ha caducado, facturado por uso. Desactivado: un modelo cuyo plan caducó no se ofrece. Se aplica desde la próxima carga."
+        "web_claude_code_cli__allow_pay_as_you_go_help": "Usar un modelo cuyo plan ha caducado, facturado por uso. Desactivado: un modelo cuyo plan caducó no se ofrece. Se aplica desde la próxima carga.",
+        "web_claude_code_cli__display_name": "Claude Code",
+        "web_claude_code_cli__notice": "Cada ejecución que inicia Beethoven deja los archivos de sesión propios de la CLI en su carpeta personal, en ~/.claude/projects/, y en la carpeta claude/ de su carpeta temporal, y ningún interruptor lo evita. La sesión anfitriona que lleva los agentes de Beethoven también guarda allí su transcripción, en ~/.claude/projects/, para que los turnos posteriores de un agente continúen en el subagente que empezó su trabajo."
     }
 }

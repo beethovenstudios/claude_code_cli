@@ -7,6 +7,8 @@
         "web_claude_code_cli__models_on": "Modèles auxquels Claude Code répond",
         "web_claude_code_cli__models_on_help": "Une route n'est créée que pour un modèle coché. Au départ, les modèles de Claude Code sont cochés. Un modèle qui apparaît plus tard démarre décoché. Vos propres routes sont conservées, quoi qu'il soit coché.",
         "web_claude_code_cli__allow_pay_as_you_go": "Autoriser le paiement à l'usage",
-        "web_claude_code_cli__allow_pay_as_you_go_help": "Utiliser un modèle dont l'abonnement a expiré, facturé à l'usage. Désactivé : un modèle dont l'abonnement a expiré n'est pas proposé. Pris en compte dès le prochain chargement."
+        "web_claude_code_cli__allow_pay_as_you_go_help": "Utiliser un modèle dont l'abonnement a expiré, facturé à l'usage. Désactivé : un modèle dont l'abonnement a expiré n'est pas proposé. Pris en compte dès le prochain chargement.",
+        "web_claude_code_cli__display_name": "Claude Code",
+        "web_claude_code_cli__notice": "Chaque exécution lancée par Beethoven laisse les fichiers de session propres à la CLI dans votre dossier personnel, sous ~/.claude/projects/, et dans le dossier claude/ de votre dossier temporaire, et aucun réglage ne l'empêche. La session hôte qui porte les agents de Beethoven y conserve aussi sa transcription, dans ~/.claude/projects/, afin que les tours suivants d'un agent puissent se poursuivre dans le sous-agent qui a commencé son travail."
     }
 }

@@ -6,9 +6,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { facts, loadPlugin, manifest, pluginFile, runVendor, withPlugin } from "./harness.mjs";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+
+import { facts, loadPlugin, manifest, pluginDir, pluginFile, runVendor, withPlugin } from "./harness.mjs";
 
 const ID = "claude_code_cli";
+
+/** Every language folder of the plugin's packs, each with what its web.json holds under the key (undefined: the key is missing). */
+const packWords = (key) => readdirSync(join(pluginDir, "localization")).map((lang) => [lang, JSON.parse(pluginFile(`localization/${lang}/web.json`)).web?.[key]]);
 
 // The plugin requires the library, provides the three slots (and not the retired one), is granted what it uses and no loopback, and
 // starts.
@@ -69,8 +75,8 @@ test("ClaudeCodeCli.ItsAccountOffersLoginAndInstallAndNoRefresh", () =>
     assert.equal(status.login, true, "the account offers no login");
     assert.equal(status.install, true, "the account offers no install");
     assert.equal(status.refresh, false, "the account offers a refresh, which Claude Code has no model-list command for");
-    assert.equal(status.display_name, "Claude Code");
-    assert.equal(status.notice, facts().notice);
+    assert.equal(status.display_name, `web_${ID}__display_name`);
+    assert.equal(status.notice[0].key, `web_${ID}__notice`);
     const question = (await engine.ask("account", "install_argv", {})).body;
     assert.ok(Array.isArray(question.argv) && question.argv.length > 0, "the plugin gave no install command");
   }));
@@ -90,11 +96,14 @@ test("ClaudeCodeCli.ItsInstallCommandIsTheOldEnginesOnPosix", () =>
     assert.deepEqual(said.argv, ["/bin/sh", "-c", "curl -fsSL https://claude.ai/install.sh | bash"]);
   }));
 
-// The facts declare their notice: where the CLI's own session files and temp files go.
-test("ClaudeCodeCli.ItsFactsDeclareTheirNotice", () => {
-  const { notice } = facts();
-  assert.ok(notice.includes("~/.claude/projects/"), notice);
-  assert.ok(notice.includes("temp"), notice);
+// The facts declare that a notice exists; its words are a key of the plugin's own packs, in every language the packs hold.
+test("ClaudeCodeCli.ItsFactsDeclareTheirNoticeAndThePacksHoldItsWords", () => {
+  assert.equal(facts().notice, true);
+  for (const [lang, text] of packWords(`web_${ID}__notice`)) {
+    assert.ok(typeof text === "string" && text.includes("~/.claude/projects/"), `${lang} pack holds no notice: ${text}`);
+  }
+  for (const [lang, text] of packWords(`web_${ID}__display_name`)) assert.ok(typeof text === "string" && text.length > 0, `${lang} pack holds no display name`);
+  assert.equal(packWords(`web_${ID}__display_name`).find(([lang]) => lang === "en")[1], "Claude Code");
   return Promise.resolve();
 });
 

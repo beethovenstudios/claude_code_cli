@@ -38,7 +38,7 @@
     "set_names": ["NO_COLOR", "TERM", "CLAUDE_CODE_DISABLE_CLAUDE_MDS", "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
                   "CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS", "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH"]
   },
-  "notice": "Every run Beethoven starts leaves the CLI's own session files under your home folder, in ~/.claude/projects/, and in the claude/ folder of your temp folder, and no switch stops that. The host session that carries Beethoven's agents also keeps its transcript there, in ~/.claude/projects/, so an agent's later turns can go on in the subagent that began its work.",
+  "notice": true,
   "literals": ["-p","--verbose", "--output-format", "--input-format", "stream-json", "--settings", "--setting-sources",
                "local", "--strict-mcp-config", "--no-session-persistence", "--model", "--effort", "--system-prompt-file",
                "--json-schema", "1", "dumb", "--tools", "Agent", "Agent,SendMessage", "--mcp-config", "--agents", "--forward-subagent-text"],

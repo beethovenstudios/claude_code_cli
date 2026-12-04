@@ -7,6 +7,8 @@
         "web_claude_code_cli__models_on": "Models Claude Code answers",
         "web_claude_code_cli__models_on_help": "A route is made only for a ticked model. The Claude Code models are ticked at first. A model that first appears later starts unticked. Your own routes are kept whatever is ticked.",
         "web_claude_code_cli__allow_pay_as_you_go": "Allow pay as you go",
-        "web_claude_code_cli__allow_pay_as_you_go_help": "Use a model whose plan has lapsed, billed per use. Off: a model whose plan lapsed is not offered. Takes effect from the next load."
+        "web_claude_code_cli__allow_pay_as_you_go_help": "Use a model whose plan has lapsed, billed per use. Off: a model whose plan lapsed is not offered. Takes effect from the next load.",
+        "web_claude_code_cli__display_name": "Claude Code",
+        "web_claude_code_cli__notice": "Every run Beethoven starts leaves the CLI's own session files under your home folder, in ~/.claude/projects/, and in the claude/ folder of your temp folder, and no switch stops that. The host session that carries Beethoven's agents also keeps its transcript there, in ~/.claude/projects/, so an agent's later turns can go on in the subagent that began its work."
     }
 }

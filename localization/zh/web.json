@@ -7,6 +7,8 @@
         "web_claude_code_cli__models_on": "Claude Code 响应的模型",
         "web_claude_code_cli__models_on_help": "只为已勾选的模型创建路由。起初勾选 Claude Code 的模型。之后新出现的模型起初不勾选。无论是否勾选，你自己的路由都会保留。",
         "web_claude_code_cli__allow_pay_as_you_go": "允许按量付费",
-        "web_claude_code_cli__allow_pay_as_you_go_help": "使用套餐已失效的模型，按用量计费。关闭时，套餐已失效的模型不会提供。下次加载起生效。"
+        "web_claude_code_cli__allow_pay_as_you_go_help": "使用套餐已失效的模型，按用量计费。关闭时，套餐已失效的模型不会提供。下次加载起生效。",
+        "web_claude_code_cli__display_name": "Claude Code",
+        "web_claude_code_cli__notice": "Beethoven 启动的每次运行都会把 CLI 自己的会话文件留在您的主文件夹中的 ~/.claude/projects/ 下，以及临时文件夹的 claude/ 文件夹中，且没有任何开关可以阻止。承载 Beethoven 代理的宿主会话也会把它的记录保存在那里，即 ~/.claude/projects/，这样代理之后的轮次就可以在开始其工作的子代理中继续。"
     }
 }

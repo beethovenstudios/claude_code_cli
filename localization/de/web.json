@@ -7,6 +7,8 @@
         "web_claude_code_cli__models_on": "Modelle, die Claude Code beantwortet",
         "web_claude_code_cli__models_on_help": "Nur für ein angehaktes Modell wird eine Route angelegt. Zunächst sind die Claude-Code-Modelle angehakt. Ein Modell, das später neu erscheint, beginnt nicht angehakt. Ihre eigenen Routen bleiben erhalten, egal was angehakt ist.",
         "web_claude_code_cli__allow_pay_as_you_go": "Nutzungsabhängige Abrechnung erlauben",
-        "web_claude_code_cli__allow_pay_as_you_go_help": "Ein Modell nutzen, dessen Tarif abgelaufen ist, abgerechnet pro Nutzung. Aus: Ein Modell mit abgelaufenem Tarif wird nicht angeboten. Gilt ab dem nächsten Laden."
+        "web_claude_code_cli__allow_pay_as_you_go_help": "Ein Modell nutzen, dessen Tarif abgelaufen ist, abgerechnet pro Nutzung. Aus: Ein Modell mit abgelaufenem Tarif wird nicht angeboten. Gilt ab dem nächsten Laden.",
+        "web_claude_code_cli__display_name": "Claude Code",
+        "web_claude_code_cli__notice": "Jeder von Beethoven gestartete Lauf hinterlässt die eigenen Sitzungsdateien der CLI in Ihrem Home-Ordner, unter ~/.claude/projects/, und im Ordner claude/ Ihres temporären Ordners, und kein Schalter verhindert das. Die Host-Sitzung, die Beethovens Agenten trägt, legt ihr Protokoll ebenfalls dort ab, in ~/.claude/projects/, damit spätere Züge eines Agenten im Subagenten weiterlaufen können, der seine Arbeit begonnen hat."
     }
 }

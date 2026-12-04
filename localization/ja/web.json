@@ -7,6 +7,8 @@
         "web_claude_code_cli__models_on": "Claude Code が応答するモデル",
         "web_claude_code_cli__models_on_help": "ルートはチェックしたモデルに対してのみ作られます。最初は Claude Code のモデルがチェックされています。後から現れたモデルはチェックなしで始まります。あなた自身のルートは、チェックの有無にかかわらず保持されます。",
         "web_claude_code_cli__allow_pay_as_you_go": "従量課金を許可",
-        "web_claude_code_cli__allow_pay_as_you_go_help": "プランが失効したモデルを従量課金で使います。オフの場合、プランが失効したモデルは提供されません。次回の読み込みから反映されます。"
+        "web_claude_code_cli__allow_pay_as_you_go_help": "プランが失効したモデルを従量課金で使います。オフの場合、プランが失効したモデルは提供されません。次回の読み込みから反映されます。",
+        "web_claude_code_cli__display_name": "Claude Code",
+        "web_claude_code_cli__notice": "Beethoven が開始する実行のたびに、CLI 自身のセッションファイルがホームフォルダーの ~/.claude/projects/ と、一時フォルダーの claude/ フォルダーに残ります。これを止めるスイッチはありません。Beethoven のエージェントを載せるホストセッションも、その記録を ~/.claude/projects/ に保存します。これにより、エージェントの後続のターンは、その作業を始めたサブエージェントで続けられます。"
     }
 }
