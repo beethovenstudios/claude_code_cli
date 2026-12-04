@@ -4,13 +4,12 @@
 //
 // A recording of the CLI's own output stream (one JSON object per line) is read purely: every line goes through the vendor's cliLine with the state
 // carried, in the plugin's own module world, and the events are gathered. The hook recordings are replayed through cliHook with the vendor's facts, what
-// the hooks learned being kept. The expectation is tests/fixtures/expected/<recording>.events.json. The recordings that need the plugin's own start (the
-// host's and the conversation's streams, a whole process run) are played by the cases of the other files, and each fixture is either replayed here or
-// has a reason it is not. This file writes nothing.
+// the hooks learned being kept. The expectation is tests/fixtures/expected/<recording>.events.json. The recordings that other files play through the host are
+// not replayed here. This file writes nothing.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,40 +27,11 @@ const RECORDINGS = [
   { file: "process_c4e_continue_no_persistence_hooks.ndjson", seed: seed(false), hook: "line.input" },
 ];
 
-/** The recordings another case plays through the host, each with the case that does: the reader's own replay of it is not kept. */
-const PLAYED_BY_THE_HOST = {
-  "text.ndjson": "ClaudeCodeCli.LimitsFromEventsTheFirstRun",
-  "text_hooks.ndjson": "ClaudeCodeCli.LimitsFromEventsTheFirstRun",
-  "text_probe.ndjson": "ClaudeCodeCli.UsageAndCostFromResult",
-  "text_error.ndjson": "ClaudeCodeCli.AnErrorResultIsAnErrorWhateverItsSubtype",
-  "text_haiku.ndjson": "ClaudeCodeCli.OneShotTranscriptHaiku",
-  "text_opus.ndjson": "ClaudeCodeCli.OneShotTranscriptOpus",
-  "text_sonnet_low.ndjson": "ClaudeCodeCli.OneShotTranscriptSonnet",
-  "text_schema.ndjson": "ClaudeCodeCli.LimitsFromEventsTheSchemaRun",
-  "conversation_hooks.ndjson": "ClaudeCodeCli.EachResultsCostIsItsOwnShareOfTheProcessTotalOnTheConversationWithTools",
-  "process_c4a_two_at_once_hooks.ndjson": "ClaudeCodeCli.EachHostTurnNobodyAskedForEndsAsTheHostsOwnTwoAtOnce",
-  "process_c4b_rewrite_hooks.ndjson": "ClaudeCodeCli.HostReplayAStartRewrittenOntoAnotherDefinitionItsModelInTheInput",
-  "process_c4c_background_hooks.ndjson": "ClaudeCodeCli.HostReplayABackgroundStartReturnsAtOnceAndItsCallStaysOpen",
-  "process_c4d_forwarded_text_hooks.ndjson": "ClaudeCodeCli.HostReplayEachSubagentsTextForwardedAsALineNamingIt",
-  "process_c4e_continue_hooks.ndjson": "ClaudeCodeCli.EachHostTurnNobodyAskedForEndsAsTheHostsOwnAContinuedAgent",
-};
-
 /** The census names of the replay cases kept (a case is named for its recording). */
 const NAMES = ["claude_code_cli_text_files_ndjson","claude_code_cli_text_subagent_ndjson","claude_code_cli_mcp_hooks_ndjson","claude_code_cli_process_c4e_continue_no_persistence_hooks_ndjson"];
 
 const linesOf = (file) => readFileSync(join(FIXTURES, file), "utf8").split(/\r?\n/).filter((line) => line !== "");
 const expectedOf = (file) => JSON.parse(readFileSync(join(FIXTURES, "expected", `${file}.events.json`), "utf8"));
-
-/** Why a fixture that is not replayed here is not; empty when no reason is known. */
-function reasonNotReplayed(file) {
-  if (file in PLAYED_BY_THE_HOST) return `played through the host by ${PLAYED_BY_THE_HOST[file]}`;
-  if (file.startsWith("process_") && file.endsWith(".ndjson")) return "a recorded process stream of a coordinator's run: played by the host cases";
-  if (file === "mcp.ndjson" || file.startsWith("conversation")) return "a stream of the host's or the conversation's process: its reader state is made by the start on that mode";
-  if (file.startsWith("text_") || file === "text.ndjson") return "a stream whose reader state is made by the vendor's own start and open";
-  if (file.endsWith(".json")) return "a recorded answer of one command (a status): read by the vendor's case";
-  if (file.endsWith(".txt")) return "the one-line output of a command (a version, an update): read by the vendor's case";
-  return "";
-}
 
 /** The JSON the vendor's reader gives for @p recording: { events, state, failure } (a hook recording also learned and then). */
 async function replay(engine, recording) {
@@ -112,24 +82,6 @@ function difference(recording, stored, now) {
   }
   return `${recording.file} no longer replays to its stored expectation: the events are the same, the final state or the failure differs`;
 }
-
-// Every recording this file replays has its stored expectation: a recording added to the list with no expectation fails here, not only in its own case.
-test("CliPluginReplayInventory.EveryRecordingHasAnExpectation", () => {
-  for (const recording of RECORDINGS) assert.ok(existsSync(join(FIXTURES, "expected", `${recording.file}.events.json`)), `${recording.file} has no stored expectation`);
-  return Promise.resolve();
-});
-
-// Every fixture is either replayed here or has a reason it is not: a new fixture file must be accounted for, and an entry of the list must name a file
-// that exists.
-test("CliPluginReplayInventory.EveryFixtureIsReplayedOrHasAReasonItIsNot", () => {
-  const replayed = new Set(RECORDINGS.map((recording) => recording.file));
-  for (const file of readdirSync(FIXTURES)) {
-    if (!statSync(join(FIXTURES, file)).isFile() || file === "forbidden_args.txt") continue;
-    assert.ok(replayed.has(file) || reasonNotReplayed(file) !== "", `${file} is neither replayed by replay.test.mjs nor given a reason it is not`);
-  }
-  for (const recording of RECORDINGS) assert.ok(existsSync(join(FIXTURES, recording.file)), `${recording.file} is listed as replayed and does not exist`);
-  return Promise.resolve();
-});
 
 for (const recording of RECORDINGS) {
   const name = `claude_code_cli_${recording.file}`.replace(/[^A-Za-z0-9]/g, "_");

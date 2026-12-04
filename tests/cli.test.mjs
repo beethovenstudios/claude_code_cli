@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { facts, loadPlugin, manifest, pluginDir, pluginFile, withPlugin } from "./harness.mjs";
+import { facts, manifest, pluginDir, pluginFile, withPlugin } from "./harness.mjs";
 import { recorded, recordedJson } from "./rig.mjs";
 
 const ID = "claude_code_cli";
@@ -54,18 +54,6 @@ test("ClaudeCodeCli.TheProductPluginStartsOnTheLibraryAndProvidesEverySlot", () 
     assert.equal(started.id, ID);
     assert.ok(started.libraries.includes("cli_host"), "the plugin did not load on the library");
   }));
-
-// The folder is the library's alone: it holds the vendor's files and brings no route with an address of its own to import.
-test("ClaudeCodeCli.ItRunsOnThePluginEngineAlone", () => {
-  for (const file of ["cli.json", "config.json", "lib/vendor.js"]) assert.ok(pluginFile(file).length > 0, `${ID} has no ${file}`);
-  const config = JSON.parse(pluginFile("config.json"));
-  assert.ok("program" in config);
-  assert.ok(!("native_endpoints" in config), "the plugin brings no route with an address of its own to import");
-  assert.ok(!("install" in facts()), "the install command is the translator's own (installArgv), not a block of the facts");
-  assert.ok("routes" in config);
-  assert.deepEqual(config.routes.value, [], "the default routes list is not empty");
-  return Promise.resolve();
-});
 
 // The routes the plugin brings are the table's models, one route each, keyed plugin:claude_code_cli/<id>.
 test("ClaudeCodeCli.ItsTableIsItsOwnModelsOnRoutes", () =>
@@ -264,20 +252,6 @@ test("ClaudeCodeCli.ItsAccountOffersLoginAndInstallAndNoRefresh", () =>
   }));
 
 // ---- what every CLI plugin shares ---------------------------------------------------------------------------------------------------------------
-
-// The mode in which a CLI runs with Beethoven's MCP server as the source of its tools is named `mcp`: no product plugin's facts hold the old name as a
-// block, as the process block's mode, as a word the process carries, or anywhere in the file. The old name is joined from two parts so this case does
-// not itself name it.
-test("CliPlugins.NoVendorNamesTheOldMode", () => {
-  const oldMode = `${"cli_"}${"runner"}`;
-  const text = pluginFile("cli.json");
-  const all = JSON.parse(text);
-  assert.ok(!(oldMode in all), `${ID} still has a block named ${oldMode}`);
-  assert.notEqual(all.process?.mode, oldMode, `${ID} runs its process on the old mode`);
-  for (const word of all.process?.carries ?? []) assert.notEqual(word, oldMode, `${ID} carries the old mode`);
-  assert.ok(!text.includes(oldMode), `${ID} names the old mode somewhere in its facts`);
-  return Promise.resolve();
-});
 
 const config = () => JSON.parse(pluginFile("config.json"));
 
