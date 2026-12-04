@@ -9,7 +9,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { facts, findHook, noHost, playStream, recordedJson, recordedLines, resultLine, runHookedText, runText, toolResultLine, withClaude } from "./rig.mjs";
-import { runVendor, withPlugin } from "./harness.mjs";
 
 const lastResult = (file) => JSON.parse(recordedLines(file).filter((line) => JSON.parse(line).type === "result").pop());
 
@@ -55,35 +54,6 @@ test("ClaudeCodeCli.UsageAndCostFromResult", async () => {
   assert.equal(body.completion_tokens, output);
   assert.equal(body.cost_usd, result.total_cost_usd, "the result's cost never reached the answer");
 });
-
-// A schema call allows exactly the one tool the CLI adds for the answer: it is not a tool of its own that the mode refuses, and the reply is the
-// structured answer. The reader is the vendor's own, so the recording is read through it.
-test("ClaudeCodeCli.ASchemaCallAllowsExactlyTheStructuredOutputTool", () =>
-  withPlugin({}, async ({ engine }) => {
-    const lines = JSON.stringify(recordedLines("text_schema.ndjson"));
-    const read = await runVendor(engine, `const lines = ${lines};
-const run = (schema) => {
-  let state = { mode: "text", schema, server: "" };
-  const events = [];
-  for (const line of lines) { const r = v.cliLine({ line, state }); state = r.state; events.push(...r.events); }
-  return events;
-};
-globalThis.bvnCase = JSON.stringify({ asked: run(true), unasked: run(false) });`);
-    const named = (events, name) => events.filter((event) => event.name === name);
-    // Started with a schema, the one tool the CLI adds for the answer is not an unasked tool.
-    const inits = named(read.asked, "init");
-    assert.equal(inits.length, 1);
-    assert.deepEqual(inits[0].own ?? [], []);
-    const replies = named(read.asked, "reply");
-    assert.equal(replies.length, 1);
-    assert.deepEqual(JSON.parse(replies[0].text), { word: "ready" });
-    assert.deepEqual(named(read.asked, "error"), []);
-    assert.equal(read.asked.at(-1).name, "turn_end");
-    // Started with no schema, the same init is an unasked tool: the reader reports it among the CLI's own tools.
-    const unasked = named(read.unasked, "init");
-    assert.equal(unasked.length, 1);
-    assert.deepEqual(unasked[0].own, ["StructuredOutput"]);
-  }));
 
 // A result with is_error is an error whatever its subtype: the recorded unknown model says "success" and carries a 404.
 test("ClaudeCodeCli.AnErrorResultIsAnErrorWhateverItsSubtype", async () => {

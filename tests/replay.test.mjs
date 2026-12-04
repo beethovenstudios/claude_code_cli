@@ -23,24 +23,38 @@ const seed = (schema) => ({ mode: "text", schema, server: "" });
 /** The recordings replayed: a stream through cliLine from a seed state, or a hook recording (the lines are the hook's input, or a capture of a whole
  *  process run whose lines hold each input beside the time it was taken at). */
 const RECORDINGS = [
-  ...["text.ndjson", "text_probe.ndjson", "text_files.ndjson", "text_subagent.ndjson", "text_error.ndjson", "text_haiku.ndjson", "text_opus.ndjson", "text_sonnet_low.ndjson"]
-    .map((file) => ({ file, seed: seed(false) })),
-  { file: "text_schema.ndjson", seed: seed(true) },
-  { file: "text_hooks.ndjson", seed: seed(false), hook: "line" },
-  { file: "conversation_hooks.ndjson", seed: seed(false), hook: "line" },
+  ...["text_files.ndjson", "text_subagent.ndjson"].map((file) => ({ file, seed: seed(false) })),
   { file: "mcp_hooks.ndjson", seed: seed(false), hook: "line" },
-  ...["process_c4a_two_at_once", "process_c4b_rewrite", "process_c4c_background", "process_c4d_forwarded_text", "process_c4e_continue", "process_c4e_continue_no_persistence"]
-    .map((stem) => ({ file: `${stem}_hooks.ndjson`, seed: seed(false), hook: "line.input" })),
+  { file: "process_c4e_continue_no_persistence_hooks.ndjson", seed: seed(false), hook: "line.input" },
 ];
 
-/** The census names of the 18 replay cases (a case is named for its recording). */
-const NAMES = ["claude_code_cli_text_ndjson","claude_code_cli_text_probe_ndjson","claude_code_cli_text_files_ndjson","claude_code_cli_text_subagent_ndjson","claude_code_cli_text_error_ndjson","claude_code_cli_text_haiku_ndjson","claude_code_cli_text_opus_ndjson","claude_code_cli_text_sonnet_low_ndjson","claude_code_cli_text_schema_ndjson","claude_code_cli_text_hooks_ndjson","claude_code_cli_conversation_hooks_ndjson","claude_code_cli_mcp_hooks_ndjson","claude_code_cli_process_c4a_two_at_once_hooks_ndjson","claude_code_cli_process_c4b_rewrite_hooks_ndjson","claude_code_cli_process_c4c_background_hooks_ndjson","claude_code_cli_process_c4d_forwarded_text_hooks_ndjson","claude_code_cli_process_c4e_continue_hooks_ndjson","claude_code_cli_process_c4e_continue_no_persistence_hooks_ndjson"];
+/** The recordings another case plays through the host, each with the case that does: the reader's own replay of it is not kept. */
+const PLAYED_BY_THE_HOST = {
+  "text.ndjson": "ClaudeCodeCli.LimitsFromEventsTheFirstRun",
+  "text_hooks.ndjson": "ClaudeCodeCli.LimitsFromEventsTheFirstRun",
+  "text_probe.ndjson": "ClaudeCodeCli.UsageAndCostFromResult",
+  "text_error.ndjson": "ClaudeCodeCli.AnErrorResultIsAnErrorWhateverItsSubtype",
+  "text_haiku.ndjson": "ClaudeCodeCli.OneShotTranscriptHaiku",
+  "text_opus.ndjson": "ClaudeCodeCli.OneShotTranscriptOpus",
+  "text_sonnet_low.ndjson": "ClaudeCodeCli.OneShotTranscriptSonnet",
+  "text_schema.ndjson": "ClaudeCodeCli.LimitsFromEventsTheSchemaRun",
+  "conversation_hooks.ndjson": "ClaudeCodeCli.EachResultsCostIsItsOwnShareOfTheProcessTotalOnTheConversationWithTools",
+  "process_c4a_two_at_once_hooks.ndjson": "ClaudeCodeCli.EachHostTurnNobodyAskedForEndsAsTheHostsOwnTwoAtOnce",
+  "process_c4b_rewrite_hooks.ndjson": "ClaudeCodeCli.HostReplayAStartRewrittenOntoAnotherDefinitionItsModelInTheInput",
+  "process_c4c_background_hooks.ndjson": "ClaudeCodeCli.HostReplayABackgroundStartReturnsAtOnceAndItsCallStaysOpen",
+  "process_c4d_forwarded_text_hooks.ndjson": "ClaudeCodeCli.HostReplayEachSubagentsTextForwardedAsALineNamingIt",
+  "process_c4e_continue_hooks.ndjson": "ClaudeCodeCli.EachHostTurnNobodyAskedForEndsAsTheHostsOwnAContinuedAgent",
+};
+
+/** The census names of the replay cases kept (a case is named for its recording). */
+const NAMES = ["claude_code_cli_text_files_ndjson","claude_code_cli_text_subagent_ndjson","claude_code_cli_mcp_hooks_ndjson","claude_code_cli_process_c4e_continue_no_persistence_hooks_ndjson"];
 
 const linesOf = (file) => readFileSync(join(FIXTURES, file), "utf8").split(/\r?\n/).filter((line) => line !== "");
 const expectedOf = (file) => JSON.parse(readFileSync(join(FIXTURES, "expected", `${file}.events.json`), "utf8"));
 
 /** Why a fixture that is not replayed here is not; empty when no reason is known. */
 function reasonNotReplayed(file) {
+  if (file in PLAYED_BY_THE_HOST) return `played through the host by ${PLAYED_BY_THE_HOST[file]}`;
   if (file.startsWith("process_") && file.endsWith(".ndjson")) return "a recorded process stream of a coordinator's run: played by the host cases";
   if (file === "mcp.ndjson" || file.startsWith("conversation")) return "a stream of the host's or the conversation's process: its reader state is made by the start on that mode";
   if (file.startsWith("text_") || file === "text.ndjson") return "a stream whose reader state is made by the vendor's own start and open";

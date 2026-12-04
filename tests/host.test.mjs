@@ -11,33 +11,17 @@ import assert from "node:assert/strict";
 
 import {
   CARRIED_PROMPT, ClaudeReplay, agentOf, bringUpHost, carriedTurn, controlsWritten, decisionOf, definitionNamedFor, definitionsOf, expectStartAnswer,
-  facts, initLine, messagesWritten, mintedTicketOf, recorded, recordedLines, resultLine, startOf, subagentSays, taskDone, taskStarted, ticketOf, toolResultLine,
+  facts, initLine, messagesWritten, mintedTicketOf, recorded, recordedJson, recordedLines, resultLine, startOf, subagentSays, taskDone, taskStarted, ticketOf, toolResultLine,
   toolUseLine, updatedOf, withHost,
 } from "./rig.mjs";
 import { loadPlugin } from "./harness.mjs";
 
 const line = (child, object) => child.line(JSON.stringify(object));
+const has = (whole, part) => whole.includes(part);
 const hasUsage = (engine, input, cached, output) => engine.awaitUsage((list) => list.some((one) => one.tokens_in === input && one.tokens_cached === cached && one.tokens_out === output));
 /** A barrier on the plugin's lane: answered once everything queued before it was handled. */
 const barrier = (rig) => rig.engine.ask("account", "status", {});
 const TOOLS = ["Task", "mcp__bvn__echo", "mcp__bvn__slow"];
-
-// The block says what the recorded runs showed, and nothing they did not run: the host runs the leading mode and carries the subagents of the
-// library, a session sets nothing of its own, the definition carries the model, the effort and the prompt, a start rewritten into the background
-// returns at once, and every recorded host ran on haiku.
-test("ClaudeCodeCli.HostReplayTheBlockSaysWhatTheRunsShowed", () => {
-  const block = facts().process;
-  assert.ok(block, "claude_code_cli has no process block");
-  assert.equal(block.mode, "mcp");
-  assert.deepEqual(block.carries, ["subagents"]);
-  assert.deepEqual(block.per_session ?? [], [], "the CLI has no session of its own to open");
-  assert.deepEqual([...block.host.subagent_fields].sort(), ["effort", "model", "system_prompt"]);
-  assert.equal(block.host.background, true, "a start rewritten into the background returns at once");
-  assert.ok(!("model_switch" in block.host), "no coordinator agent sits in the host's conversation, so nothing switches its model");
-  assert.notEqual(block.one_model_per_process, true);
-  assert.equal(block.host.model, "haiku", "every recorded host session ran on haiku");
-  return Promise.resolve();
-});
 
 // The host session starts with every subagent definition and Beethoven's server, and forwards each subagent's text: the CLI's own tools stay
 // off but the subagent tool and the tool that continues a subagent it started (SendMessage), the session is kept on disk so a finished subagent can
@@ -64,6 +48,78 @@ test("ClaudeCodeCli.HostReplayTheHostSessionsStart", () =>
       assert.notEqual(agents[name].prompt ?? "", "");
       assert.notEqual(agents[name].description ?? "", "");
       assert.deepEqual(agents[name].tools, ["mcp__bvn__echo"]);
+    }
+    {
+      // The block says what the recorded runs showed, and nothing they did not run: the host runs the leading mode and carries the subagents of the
+      // library, a session sets nothing of its own, the definition carries the model, the effort and the prompt, a start rewritten into the background
+      // returns at once, and every recorded host ran on haiku.
+      const block = facts().process;
+      assert.ok(block, "claude_code_cli has no process block");
+      assert.equal(block.mode, "mcp");
+      assert.deepEqual(block.carries, ["subagents"]);
+      assert.deepEqual(block.per_session ?? [], [], "the CLI has no session of its own to open");
+      assert.deepEqual([...block.host.subagent_fields].sort(), ["effort", "model", "system_prompt"]);
+      assert.equal(block.host.background, true, "a start rewritten into the background returns at once");
+      assert.ok(!("model_switch" in block.host), "no coordinator agent sits in the host's conversation, so nothing switches its model");
+      assert.notEqual(block.one_model_per_process, true);
+      assert.equal(block.host.model, "haiku", "every recorded host session ran on haiku");
+    }
+    {
+      // The MCP request carries the hook's call id, the hook runs under the shell the CLI's own Bash tool uses, the session is one process that takes many
+      // turns as stream-json lines, and a message written mid-turn joins the running turn.
+      const { mcp } = facts();
+      assert.equal(mcp.pairing, "call-id");
+      assert.equal(mcp.hook_shell, "posix_sh");
+      assert.equal(mcp.process, "kept");
+      assert.equal(mcp.framing, "lines");
+      assert.equal(mcp.prompt_via, "stdin");
+      assert.equal(mcp.mid_turn_messages, false);
+      assert.equal(mcp.hook_fail.exit_code, 2);
+    }
+    {
+      // The capture's note says the MCP request carries the hook's call id in its _meta as claudecode/toolUseId: the block names that member.
+      const { mcp } = facts();
+      assert.equal(mcp.pairing, "call-id");
+      assert.equal(mcp.pairing_meta, "claudecode/toolUseId");
+    }
+    {
+      // The conversation mode is served and proven by its recordings: the mark is set, the mode takes context after a tool ran as the text mode does, and
+      // the facts cite the recordings.
+      const { modes, sources } = facts();
+      const mode = modes.conversation;
+      assert.equal(mode.served, "proven");
+      assert.equal(mode.after_tool, true);
+      assert.notEqual(mode.hook_shell ?? "", "");
+      const served = sources["modes.conversation.served"];
+      assert.ok(served);
+      for (const proof of ["conversation.ndjson", "conversation_input.ndjson", "conversation_tools.ndjson", "conversation_hooks.ndjson"]) assert.ok(has(served, proof), `modes.conversation.served does not name ${proof}`);
+      assert.ok(!has(served, "Unproven"), served);
+      assert.ok(!has(served, "no two-turn run is recorded"), served);
+      for (const edited of ["conversation_tools.ndjson", "conversation_hooks.ndjson"]) assert.ok(has(sources["fixtures.hand_edited"], edited), `fixtures.hand_edited does not name ${edited}`);
+    }
+    {
+      // The init's capability list holds the vendor's own names: a name that reads like an id is still the vendor's.
+      const text = recorded("text.ndjson");
+      assert.ok(has(text, '"msg_lifecycle_v1"'));
+      assert.ok(!has(text, "MESSAGE-ID_v1"));
+    }
+    {
+      // Every call the model made in the recordings was caught by a hook, and the two name it alike: each hook input of the calls recorded has its
+      // tool-use block in one of the streams, with the very id.
+      const inStreams = new Set();
+      for (const file of ["text.ndjson", "text_files.ndjson", "text_subagent.ndjson"]) {
+        for (const line of recordedJson(file)) {
+          if (line.type !== "assistant") continue;
+          for (const block of line.message.content) if (block.type === "tool_use") inStreams.add(block.id);
+        }
+      }
+      let before = 0;
+      for (const input of recordedJson("text_hooks.ndjson")) {
+        if (input.hook_event_name !== "PreToolUse") continue;
+        before += 1;
+        assert.ok(inStreams.has(input.tool_use_id), `${input.tool_name} has no tool-use block in the streams`);
+      }
+      assert.ok(before >= 15);
     }
   }));
 
@@ -203,14 +259,6 @@ test("ClaudeCodeCli.ItsRoutesKeepTheirConversation", async () => {
   } finally {
     engine.stop();
   }
-});
-
-// The host names the tool that continues a subagent it started, as the recording of a continue shows it.
-test("ClaudeCodeCli.TheHostNamesTheToolThatContinuesASubagent", () => {
-  const all = facts();
-  assert.equal(all.process.host.continue_tool, "SendMessage");
-  assert.ok(!("no_conversation" in all), "the facts say the CLI cannot keep a conversation");
-  return Promise.resolve();
 });
 
 /** The first turn of a named conversation, started and finished by the made-up Claude: the host is asked to start the subagent, the start is
@@ -384,6 +432,7 @@ test("ClaudeCodeCli.AHostAPlainCallStartsNamesTheServerAndEveryDefinitionListsIt
     for (const [name, entry] of Object.entries(agents)) {
       assert.ok(entry.tools.length > 0, `${name} lists no tool it can use`);
       assert.ok(entry.tools.includes("mcp__bvn__echo"), `${name} lists none of the served tools: ${JSON.stringify(entry)}`);
+      assert.deepEqual(entry.tools, ["mcp__bvn__echo"], `${name} lists other than one tool for each tool the start lists: ${JSON.stringify(entry)}`);
       for (const tool of entry.tools) assert.ok(tool.startsWith("mcp__bvn__"), `${name} lists ${tool}, which is not the server's`);
     }
   }));

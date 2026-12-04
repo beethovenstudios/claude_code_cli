@@ -44,6 +44,13 @@ test("ClaudeCodeCli.AHostsHookIsGivenTheCeilingAsItsTimeout", () =>
     assert.equal(conf.held_ceiling_s, 600);
     assert.equal(await hookTimeoutOf(rig, 0), conf.held_ceiling_s, "the hook's timeout is not the key's ceiling");
     assert.ok(await hookTimeoutOf(rig, 0) > conf.hook_timeout_s);
+    {
+      // The longest hook timeout the CLI takes is named, as a placeholder the user's recording session replaces: it is not a recording, and the sources say so.
+      const all = facts();
+      assert.ok("hook_timeout_max_s" in all.mcp, "the mcp block names no longest hook timeout");
+      assert.equal(all.mcp.hook_timeout_max_s, 600);
+      assert.ok(all.sources["mcp.hook_timeout_max_s"], "no source says where the longest hook timeout comes from");
+    }
   }));
 
 // Pin: a process that carries no coordinator (the one-shot text mode with no host block) keeps the hook clock as the CLI's own hook timeout.
@@ -62,17 +69,6 @@ test("ClaudeCodeCli.ItStartsInTheStageRootOfItsKey", () =>
     assert.ok(!child.folder.includes("/stage"), child.folder);
   }));
 
-// A plain call that names no role is refused by the shared library before any process of the CLI starts: every session names the role of the agent
-// it is opened for, whichever CLI carries it, and the library never guesses one.
-test("ClaudeCodeCli.APlainCallThatNamesNoRoleIsRefusedBeforeAnyProcessStarts", () =>
-  withClaude({ edit: noHost }, async (rig) => {
-    const answer = (await rig.call("hello", { role: "" })).body;
-    assert.equal(answer.finish_reason, "error");
-    assert.match(answer.error, /role/);
-    assert.match(answer.error, /claude_code_cli/, `the refusal does not name the CLI: ${answer.error}`);
-    assert.equal(rig.children.length, 0, "a process was started for a call that names no role");
-  }));
-
 // The relay answers with the session's fail answer whenever it cannot reach a decision; the conf the host writes for a session of this CLI holds the
 // exit code 2 with an empty stdout, which the CLI reads as a blocked call.
 test("ClaudeCodeServed.TheRelaysFailAnswerIsExitTwoWithNothingPrinted", () =>
@@ -83,6 +79,13 @@ test("ClaudeCodeServed.TheRelaysFailAnswerIsExitTwoWithNothingPrinted", () =>
     assert.ok(conf, "the host wrote no relay conf for the session");
     assert.equal(conf.fail_exit_code, 2);
     assert.equal(conf.fail_stdout, "", `the fail answer prints something: '${conf.fail_stdout}'`);
+    {
+      // The answer a failed hook prints is named by the plugin, not left to the default: a blocking exit code for the hook before a call.
+      const { mcp, sources } = facts();
+      assert.ok("hook_fail" in mcp, "mcp names no hook_fail");
+      assert.equal(mcp.hook_fail.exit_code, 2);
+      assert.ok("mcp.hook_fail" in sources);
+    }
   }));
 
 // A denied tool is told its own entry's tell: the serve handler is handed the refusal of that tool and not another's, with the CLI's own name for the

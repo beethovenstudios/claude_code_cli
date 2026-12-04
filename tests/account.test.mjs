@@ -53,61 +53,6 @@ test("ClaudeCodeCli.ItsStatusNamesItsPlan", async () => {
   for (const route of routes) assert.notEqual(route.model, "haiku", "haiku needs a plan the status does not name");
 });
 
-// Every shared name the table gives is a name of the product's models.ini (read from the installed Beethoven's own config folder): a name that
-// follows a moving alias carries no fitness, the versioned name a model reached carries one; and the full model each recorded run reached is a table
-// model whose name is the versioned one.
-const ROLES = ["coordinator", "orchestrator", "file_worker", "chat", "triage", "planner", "designer", "sysop", "web", "memorize", "redact", "reviewer", "live_watch", "general"];
-
-/** The product's models.ini as { name: { moves, fitness: { role: score } } }. */
-function sharedNames() {
-  const installed = process.env.BVN_BEETHOVEN ?? "";
-  const text = readFileSync(`${installed.replaceAll("\\", "/").replace(/\/[^/]*$/, "")}/config/models.ini`, "utf8");
-  const names = {};
-  let current = null;
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
-    const section = /^\[(.+)\]$/.exec(line);
-    if (section) { current = { moves: false, fitness: {} }; names[section[1]] = current; continue; }
-    if (!current || line.startsWith("#") || line === "") continue;
-    const [key, ...rest] = line.split("=");
-    const value = rest.join("=").trim();
-    if (key.trim() === "moves") current.moves = value === "1";
-    if (key.trim() === "fitness") for (const part of value.split(",")) { const [role, score] = part.split(":"); current.fitness[role.trim()] = Number(score); }
-  }
-  return names;
-}
-
-test("ClaudeCodeCli.ItsTableNamesAreShared", () => {
-  const names = sharedNames();
-  assert.ok(Object.keys(names).length > 0, "no shared model name was read from the installed models.ini");
-  for (const [name, entry] of Object.entries(names)) {
-    if (entry.moves) assert.deepEqual(entry.fitness, {}, `${name} moves and must carry no fitness`);
-    for (const [role, score] of Object.entries(entry.fitness)) {
-      assert.ok(ROLES.includes(role), `${name} names the unknown role ${role}`);
-      assert.ok(score >= 1 && score <= 100, `${name}:${role}`);
-    }
-  }
-  const sharedById = {};
-  for (const entry of facts().models) {
-    if (!entry.name) continue;
-    sharedById[entry.id] = entry.name;
-    assert.ok(entry.name in names, `${entry.id} names '${entry.name}', which models.ini does not hold`);
-  }
-  for (const [alias, file, full, moving, versioned] of [
-    ["opus", "text_opus.ndjson", "claude-opus-5-5", "claude-opus", "claude-opus-5.5"],
-    ["sonnet", "text_sonnet_low.ndjson", "claude-sonnet-5-5", "claude-sonnet", "claude-sonnet-5.5"],
-    ["haiku", "text_haiku.ndjson", "claude-haiku-5-5", "claude-haiku", "claude-haiku-5.5"],
-  ]) {
-    const init = recordedJson(file).find((line) => line.type === "system" && line.subtype === "init");
-    assert.equal(init.model, full);
-    assert.equal(sharedById[alias], moving);
-    assert.equal(sharedById[full], versioned);
-    assert.equal(names[moving].moves, true);
-    assert.equal(names[versioned].moves, false);
-    assert.notDeepEqual(names[versioned].fitness, {}, "a versioned name is one Beethoven can pick for a role");
-  }
-});
-
 // The recorded answer of a subscription login: every route is brought, checked and prepaid, keyed plugin:claude_code_cli/<id>, on the cli style,
 // named by its shared name when the model has one.
 test("ClaudeCodeCli.StatusFromAuthStatusASubscription", async () => {

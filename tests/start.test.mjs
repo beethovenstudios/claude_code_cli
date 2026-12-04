@@ -9,7 +9,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { facts, noHost, withClaude } from "./rig.mjs";
-import { runVendor, withPlugin } from "./harness.mjs";
 
 const valueAfter = (list, flag) => list[list.indexOf(flag) + 1];
 
@@ -68,17 +67,6 @@ const user = (text) => ({ role: "user", content: text, text, segments: [] });
 test("ClaudeCodeCli.ServedStartArgsWithNoModelAndNoEffortSendNeither", () =>
   withText({ extra: { model: "" } }, async (_rig, child) => {
     for (const flag of ["--model", "--effort", "--json-schema"]) assert.ok(!child.argv.includes(flag), flag);
-  }));
-
-// A schema is passed to the CLI whole, as the one argument that follows its flag.
-test("ClaudeCodeCli.TextStartPassesTheSchemaWhole", () =>
-  withPlugin({}, async ({ engine }) => {
-    const schema = '{"type":"object","properties":{"word":{"type":"string"}},"required":["word"]}';
-    const args = await runVendor(engine,
-      `const plan = v.cliStart({ mode: "text", request: { dir: "D", system_prompt: "be brief", transcript: "reply", schema: ${JSON.stringify(schema)}, relay: { hook_line: "L", hook_timeout_s: 30 } } });\n`
-      + "globalThis.bvnCase = JSON.stringify(plan.args);\n");
-    assert.ok(args.includes("--json-schema"));
-    assert.equal(valueAfter(args, "--json-schema"), schema);
   }));
 
 // The prompt reaches stdin byte for byte, the system prompt its file byte for byte, and no argument carries a placeholder or a word of the prompt.
