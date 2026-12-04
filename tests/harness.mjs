@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { beethoven } from "./beethoven.mjs";
+import { caseEngine } from "./beethoven.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -23,7 +23,7 @@ export const facts = () => JSON.parse(pluginFile("cli.json"));
  * facts before they are loaded). Answers { engine, started, id }; the caller stops the engine.
  */
 export async function loadPlugin(options = {}) {
-  const engine = await beethoven();
+  const engine = await caseEngine();
   try {
     engine.onExit("serve", (frame) => (frame.op === "open_key"
       ? { ok: true, stage_root: `/ram/served/${frame.key}/project`, working_dir: "", server_name: "bvn", served: [] }
