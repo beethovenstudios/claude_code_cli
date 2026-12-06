@@ -157,6 +157,7 @@ test("ClaudeCodeCli.HostReplayAStartRewrittenOntoAnotherDefinitionItsModelInTheI
     await replay.play(rig, child);
     const answer = (await call).body;
     assert.equal(answer.error, "", answer.error);
+    assert.equal(answer.content, "CC1-DONE CC1-SUB-ECHO", "the subagent's reply was not the call's answer");
     assert.ok(replay.played.length >= 2);
     expectStartAnswer(replay.played[0], CARRIED_PROMPT);
     assert.equal(decisionOf(replay.played[1].answer), "allow", "the subagent's call of the server was refused");
@@ -335,7 +336,7 @@ test("ClaudeCodeCli.ARequestAskedForWhileAHostTurnNobodyAskedForRunsIsHeldUntilI
 
 /** Each host turn nobody asked for (the CLI begins one on each background subagent's end, and its result names a task notification as its origin)
  *  ends as the host's own: it ends no coordinator's turn and no call's, so every asked turn still answers its call. */
-async function expectUnaskedTurnsEndAsTheHostsOwn(stem, calls, dropSecond, replayLater) {
+async function expectUnaskedTurnsEndAsTheHostsOwn(stem, calls, dropSecond, replayLater, firstText = undefined) {
   await withHost({ second: "sonnet" }, async (rig) => {
     const { child } = await bringUpHost(rig);
     const replay = new ClaudeReplay(stem);
@@ -352,7 +353,9 @@ async function expectUnaskedTurnsEndAsTheHostsOwn(stem, calls, dropSecond, repla
         assert.notEqual(agentOf(later), "", `the later turn was not asked as a start of a subagent: ${later}`);
         assert.notEqual(ticketOf(later), "", later);
         sent.pop();
-        assert.equal((await sent.at(-1)).body.error, "");
+        const first = (await sent.at(-1)).body;
+        assert.equal(first.error, "");
+        if (firstText !== undefined) assert.equal(first.content, firstText, "the first carried turn's reply was not its subagent's answer");
         return;
       }
     }
@@ -362,7 +365,7 @@ async function expectUnaskedTurnsEndAsTheHostsOwn(stem, calls, dropSecond, repla
 }
 
 test("ClaudeCodeCli.EachHostTurnNobodyAskedForEndsAsTheHostsOwnTwoAtOnce", () => expectUnaskedTurnsEndAsTheHostsOwn("process_c4a_two_at_once", 1, true, true));
-test("ClaudeCodeCli.EachHostTurnNobodyAskedForEndsAsTheHostsOwnAContinuedAgent", () => expectUnaskedTurnsEndAsTheHostsOwn("process_c4e_continue", 2, false, false));
+test("ClaudeCodeCli.EachHostTurnNobodyAskedForEndsAsTheHostsOwnAContinuedAgent", () => expectUnaskedTurnsEndAsTheHostsOwn("process_c4e_continue", 2, false, false, "NOTED"));
 
 // The cost a result reports is the process's running total: a host process reports each result's own share, a turn nobody asked for included, and
 // the costs reported add up to what the process spent. The capture's costs were scrubbed to 0, so its three results are priced here.
