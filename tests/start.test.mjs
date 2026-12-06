@@ -53,11 +53,13 @@ test("ClaudeCodeCli.ServedStartArgs", () =>
     const line = settings.hooks.PreToolUse[0].hooks[0].command;
     assert.ok(line.includes("bvn_relay"), line);
     assert.equal(settings.hooks.PostToolUse[0].hooks[0].command, line);
-    // Colour off, a dumb terminal, the user's instruction files and memory off, and no built-in subagents at depth more than one.
+    // Colour off, a dumb terminal, the user's instruction files and memory off, no built-in subagents at depth more than one, and the CLI's tool
+    // search off: Claude Code 2.1.337 defers a connected server's tools to a search the model must run, so a subagent's definition naming them
+    // resolved to nothing and its start was refused ("would be spawned with zero tools").
     const { BVN_RELAY_SESSION, ...own } = child.env;
     assert.ok(BVN_RELAY_SESSION, "the start sets no relay session");
     assert.deepEqual(own, { NO_COLOR: "1", TERM: "dumb", CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
-      CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS: "1", CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "1" });
+      CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS: "1", CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "1", ENABLE_TOOL_SEARCH: "false" });
   }));
 
 const system = (text) => ({ role: "system", content: text, text, segments: [] });
