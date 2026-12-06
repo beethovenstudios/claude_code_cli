@@ -429,7 +429,10 @@ test("ClaudeCodeCli.AHostAPlainCallStartsNamesTheServerAndEveryDefinitionListsIt
     const servers = await rig.jsonFile(0, "mcp.json");
     assert.ok(servers.mcpServers?.bvn, `the host a plain call started names no server: ${JSON.stringify(servers)}`);
     assert.ok(servers.mcpServers.bvn.command.endsWith("bvn_relay"), servers.mcpServers.bvn.command);
-    assert.deepEqual(servers.mcpServers.bvn.args, ["mcp", "--conf", `${dir}/bvn_relay.json`]);
+    // The server file names the tools the host's definitions list, after the relay's own words: the engine lists a connection no more than the tools its
+    // command line names ("a connection that names none is listed nothing"), so a host started with none connected the CLI to a server that served it
+    // nothing, and the CLI's init line held none of the server's tools and refused each subagent for want of them.
+    assert.deepEqual(servers.mcpServers.bvn.args, ["mcp", "--conf", `${dir}/bvn_relay.json`, "--tools", "echo"]);
     const agents = await definitionsOf(rig);
     assert.ok(Object.keys(agents).length > 0, "the host was started with no definition");
     for (const [name, entry] of Object.entries(agents)) {
