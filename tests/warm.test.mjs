@@ -87,3 +87,31 @@ test("ClaudeCodeCliWarm.AWarmStartThatFailsIsWarnedWithItsReasonAndLeavesNoProce
     assert.ok(warned[0].includes("REFUSED-FOR-THE-CASE"), warned[0]);
     assert.equal(rig.children.length, 0, "a refused warm start left a process");
   }));
+
+// An event that comes while the plugin is held (a login window is open) is read at once: its handler returns with the warm still waiting on the hold, so
+// the plugin host sees no promise that never settles, and the warm goes on when the hold ends.
+test("ClaudeCodeCliWarm.AnEventWhileThePluginIsHeldIsReadAtOnceAndWarmsWhenTheHoldEnds", () =>
+  withHost({ second: "sonnet" }, async (rig) => {
+    rig.engine.logStart("warn");
+    const opened = [];
+    const windows = [];
+    rig.engine.onExit("console", (frame) => {
+      if (frame.op === "start") {
+        opened.push(frame);
+        rig.engine.poke();
+        return { ok: true };
+      }
+      return new Promise((resolve) => { windows.push(resolve); });
+    });
+    const login = rig.engine.ask("account", "login", { login_id: await rig.engine.mintLogin(), program: "" });
+    await rig.engine.changed(() => opened.length >= 1 && windows.length >= 1, "the login console never opened");
+    rig.engine.event(TOPIC, routesOf(rig.id));
+    await rig.settle();
+    const logs = await rig.engine.logTake();
+    const refused = logs.filter((line) => line.includes("never settled"));
+    assert.deepEqual(refused, [], logs.join("\n"));
+    assert.equal(rig.children.length, 0, "the warm started a process while the plugin was held");
+    for (const closeWindow of windows.splice(0)) closeWindow({});
+    await login;
+    await rig.engine.changed(() => rig.children.length >= 1, "the warm did not go on when the hold ended");
+  }));

@@ -241,3 +241,14 @@ test("ClaudeCodeHostTrim.AnEndedSessionReportsItsBackgroundSubagentEndedAndIsNoC
     const logs = await rig.engine.logTake();
     assert.ok(!logs.some((one) => /\[ERROR/.test(one) && /(crash|exit(ed)? with code 1|code 1)/i.test(one)), `the exit was read as a crash: ${logs.join("\n")}`);
   }));
+
+// The folder service holds a folder to a number of files, and the host's session folder takes one agent file for every definition besides its four fixed
+// files: a host whose roles give twenty distinct definitions still starts, and every one of the twenty is written as an agent file.
+test("ClaudeCodeHostTrim.AHostWithTwentyDefinitionsStartsAndWritesEveryAgentFile", () =>
+  withHost({ second: "sonnet", roleRoutes: { routes: Array.from({ length: 20 }, (_, at) => role(at === 0 ? "orchestrator" : `lane_${at}`, "haiku", "low", ["echo", `tool_${at}`], 3600)) } }, async (rig) => {
+    rig.call("THE-WORDS", { ...carriedTurn("cc-low", "haiku", "low", "THE-WORDS"), role: "orchestrator" });
+    await rig.process(0);
+    const files = await agentFiles(rig);
+    assert.equal(Object.keys(files).length, 20, `the host's folder holds ${Object.keys(files).length} agent files: ${Object.keys(files).join(", ")}`);
+    assert.equal(rig.children.length, 1, "more than one process carries the agents");
+  }));
