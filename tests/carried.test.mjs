@@ -152,6 +152,24 @@ test("ClaudeCarriesTheCoordinator.AsAnOrdinaryConversation", () =>
     assert.ok(!words.includes("COORDINATOR-OPEN"), words);
   }));
 
+// A continued carried subagent is sent each context segment once: the turn's planned segments already lead the turns it lacks, and the
+// continue passes none on beside them.
+test("ClaudeCarriesTheCoordinator.ACarriedContinueCarriesEachSegmentOnce", () =>
+  withHost({ second: "sonnet" }, async (rig) => {
+    const { child } = await bringUpHost(rig);
+    await firstTurn(rig, child, "coordinator#1/once", "cc-high", "sonnet", "high", "FIRST-TURN", "AGENT-97", "TOOL-USE-97", "FIRST-ANSWER");
+    const segment = { id: "memory:note:1:1", type: "Memory", text: "SEG-ONCE the lease runs to May" };
+    const history = [{ role: "user", content: "FIRST-TURN", text: "FIRST-TURN", segments: [] }, { role: "assistant", content: "FIRST-ANSWER", text: "FIRST-ANSWER", segments: [] },
+      { role: "user", content: "NEWS-TURN", text: "NEWS-TURN", segments: [segment] }];
+    const next = rig.call("NEWS-TURN", carriedTurn("cc-high", "sonnet", "high", "NEWS-TURN", { conversation: "coordinator#1/once", messages: history }));
+    next.catch(() => {});
+    const answer = await continued(rig, child, next, "AGENT-97", "TOOL-USE-98", 3);
+    assert.equal(decisionOf(answer), "allow", JSON.stringify(answer));
+    const words = updatedOf(answer).message;
+    assert.ok(words.includes("SEG-ONCE"), `the continue lost the segment: ${words}`);
+    assert.equal(words.split("SEG-ONCE").length - 1, 1, `the continue carries the segment more than once: ${words}`);
+  }));
+
 test("ClaudeCarriesTheCoordinator.AMovedOneStartsANewSubagentWithItsHistory", () =>
   withHost({ second: "sonnet" }, async (rig) => {
     const { child } = await bringUpHost(rig);
