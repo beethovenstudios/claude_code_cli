@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { withHost } from "./rig.mjs";
+import { withClaude, withHost } from "./rig.mjs";
 
 const TOPIC = "engine.role_routes";
 
@@ -27,4 +27,16 @@ test("ClaudeCodeWarmEntry.AChangeOfChatsEffortToolsOrLifetimeWarmsAgain", () =>
     await send(chat({ effort: "medium" }), 2, "another effort was not warmed");
     await send(chat({ effort: "medium", tools: ["echo", "read_file"] }), 3, "another tool list was not warmed");
     await send(chat({ effort: "medium", tools: ["echo", "read_file"], cache_lifetime_s: 300 }), 4, "another lifetime was not warmed");
+  }));
+
+// A route of the person's own routes setting that the registry has not told the library yet is found by the key the engine names it by
+// (`plugin:<id>/<register>`), as well as by its register: the warm that comes before the registry's tell (this case makes none) starts the process.
+test("ClaudeCodeWarmEntry.ARouteOfTheRoutesSettingNotToldYetIsFoundByItsKey", () =>
+  withClaude({ settings: { routes: [{ register: "zz-own", model: "haiku", effort: "low" }] }, roleRoutes: { routes: [] } }, async (rig) => {
+    rig.engine.logStart("warn");
+    rig.engine.event(TOPIC, { routes: [{ role: "chat", route: `plugin:${rig.id}/zz-own`, model: "haiku", provider: rig.id, effort: "low", tools: ["echo"], cache_lifetime_s: 3600 }] });
+    await rig.settle();
+    await rig.engine.changed(() => rig.children.length >= 1, "the route of the routes setting was not warmed");
+    const logs = await rig.engine.logTake();
+    assert.deepEqual(logs.filter((line) => line.includes("is not one of this plugin's routes")), [], logs.join("\n"));
   }));
