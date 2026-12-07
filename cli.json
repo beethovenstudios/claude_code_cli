@@ -33,7 +33,7 @@
   "env": {
     "unset": ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY",
               "ANTHROPIC_PROFILE", "ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID",
-              "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"],
+              "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_PROMPT_CACHE_TTL", "CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL"],
     "keep": ["CLAUDE_CODE_OAUTH_TOKEN"],
     "set_names": ["NO_COLOR", "TERM", "ENABLE_TOOL_SEARCH", "CLAUDE_CODE_DISABLE_CLAUDE_MDS", "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
                   "CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS", "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH"]
@@ -41,7 +41,7 @@
   "notice": true,
   "literals": ["-p","--verbose", "--output-format", "--input-format", "stream-json", "--settings", "--setting-sources",
                "local", "--strict-mcp-config", "--no-session-persistence", "--model", "--effort", "--system-prompt-file",
-               "--json-schema", "1", "dumb", "--tools", "Agent", "Agent,SendMessage", "--mcp-config", "--agents", "--forward-subagent-text"],
+               "--json-schema", "1", "dumb", "--tools", "Agent", "Agent,SendMessage", "--mcp-config", "--plugin-dir", "--forward-subagent-text"],
   "modes": {
     "text":         { "process": "once", "framing": "lines", "prompt_via": "stdin", "takes_effort": true,
                       "served": "proven", "after_tool": true, "hook_shell": "posix_sh" },
@@ -106,9 +106,11 @@
     "mode": "mcp",
     "carries": ["subagents"],
     "per_session": [],
-    "host": { "model": "haiku", "background": true, "continue_tool": "SendMessage",
+    "host": { "relay_models": ["haiku", "sonnet", "opus"], "background": true, "continue_tool": "SendMessage",
               "subagent_fields": ["model", "effort", "system_prompt"],
-              "start_models": ["sonnet", "opus", "haiku", "fable"] }
+              "start_models": ["sonnet", "opus", "haiku", "fable"],
+              "agent_namespace": "bvn",
+              "cache_ttl": { "300": "5m", "3600": "1h" } }
   },
   "filter_stop": {
     "error_pattern":"safeguards flagged this message",
@@ -130,6 +132,10 @@
     "models": "no command lists models, so the list is kept by hand; the three full ids are the init.model of the recorded runs for opus, sonnet and haiku (claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5), whose shared names are versioned (claude-opus-5.5 and so on); an alias moves with the vendor's newest model, so it maps to the unversioned shared name (claude-opus, claude-sonnet, claude-haiku); best, fable, opusplan, sonnet[1m] and opus[1m] are kept by hand and no recorded run reached them",
     "usage_args": "no command reports the plan's limits",
     "effort": "claude --help (2.1.319 lists low, medium, high, xhigh and max) and the model documentation; recorded: --effort low accepted with sonnet; a subagent definition in --agents whose effort is not one of these (ultracode, once listed here) makes the CLI refuse to start (Invalid --agents configuration, seen in a live run 2026-11-08)",
+    "process.host.relay_models": "the words the relay's model is chosen from, cheapest first (haiku, sonnet, opus), after Anthropic's price page; the first that matches a model the account has on is used, and the plugin's relay_model setting overrides it",
+    "process.host.cache_ttl": "the words the CLI takes for a cache lifetime, by seconds: an agent file's experimental.cacheTtl is 5m or 1h (the schema of 2.1.337, recorded by CH4 item 13b: an agent given by --plugin-dir wrote the column its file named; one given by --agents wrote 5m whatever it named)",
+    "process.host.agent_namespace": "the name of the plugin folder the host's agents are files of: the CLI names such an agent <namespace>:<name> in a start's subagent_type and its hook (CH4 item 13b)",
+    "env.unset.cache_ttl": "CLAUDE_CODE_PROMPT_CACHE_TTL and CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL are unset at each start: the variables outrank an agent's own cacheTtl in the CLI's resolver, so a person's own would make every agent's lifetime false",
     "env.unset": "in non-interactive mode a present API key is always used, which would defeat the subscription",
     "env.unset.session": "CLAUDECODE and CLAUDE_CODE_ENTRYPOINT were unset in every recorded run (the plugin removes them on each start as well), so a child never inherits the CLI's own session",
     "env.keep": "CLAUDE_CODE_OAUTH_TOKEN authenticates with the subscription",

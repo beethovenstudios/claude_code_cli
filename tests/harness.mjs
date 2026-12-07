@@ -44,6 +44,8 @@ export async function loadPlugin(options = {}) {
       settings: options.settings,
       library_settings: options.librarySettings,
       search_folders: options.searchFolders,
+      // What the engine says of the routes each role uses (its fact engine.role_routes), answered to the plugin's query at load.
+      role_routes: options.roleRoutes,
     });
     return { engine, started, id: manifest().id };
   } catch (failure) {

@@ -9,6 +9,10 @@
         "web_claude_code_cli__allow_pay_as_you_go": "Autoriser le paiement à l'usage",
         "web_claude_code_cli__allow_pay_as_you_go_help": "Utiliser un modèle dont l'abonnement a expiré, facturé à l'usage. Désactivé : un modèle dont l'abonnement a expiré n'est pas proposé. Pris en compte dès le prochain chargement.",
         "web_claude_code_cli__display_name": "Claude Code",
-        "web_claude_code_cli__notice": "Chaque exécution lancée par Beethoven laisse les fichiers de session propres à la CLI dans votre dossier personnel, sous ~/.claude/projects/, et dans le dossier claude/ de votre dossier temporaire, et aucun réglage ne l'empêche. La session hôte qui porte les agents de Beethoven y conserve aussi sa transcription, dans ~/.claude/projects/, afin que les tours suivants d'un agent puissent se poursuivre dans le sous-agent qui a commencé son travail."
+        "web_claude_code_cli__notice": "Chaque exécution lancée par Beethoven laisse les fichiers de session propres à la CLI dans votre dossier personnel, sous ~/.claude/projects/, et dans le dossier claude/ de votre dossier temporaire, et aucun réglage ne l'empêche. La session hôte qui porte les agents de Beethoven y conserve aussi sa transcription, dans ~/.claude/projects/, afin que les tours suivants d'un agent puissent se poursuivre dans le sous-agent qui a commencé son travail.",
+        "web_claude_code_cli__relay_model": "Modèle du relais",
+        "web_claude_code_cli__relay_model_help": "Le modèle sur lequel tourne la session hôte, qui ne fait que démarrer et rendre les agents qu'elle porte. Vide : le moins cher de haiku, sonnet et opus que votre compte a activé. Donnez un identifiant de modèle ou l'un de ces mots.",
+        "web_claude_code_cli__relay_effort": "Effort du relais",
+        "web_claude_code_cli__relay_effort_help": "L'effort auquel tourne la session hôte. Vide : l'effort le plus bas que Claude Code accepte. Un effort plus élevé coûte plusieurs fois plus pour le même relais."
     }
 }

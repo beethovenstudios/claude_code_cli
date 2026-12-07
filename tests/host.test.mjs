@@ -36,7 +36,9 @@ test("ClaudeCodeCli.HostReplayTheHostSessionsStart", () =>
     assert.equal(args.filter((arg) => arg === "--forward-subagent-text").length, 1);
     assert.ok(!args.includes("--no-session-persistence"), "a finished subagent cannot be continued without its session");
     assert.ok(adjacent("--tools", "Agent,SendMessage"), JSON.stringify(args));
-    assert.ok(adjacent("--agents", `${dir}/agents.json`));
+    // The agents are files of a plugin folder: a JSON list given with --agents drops each agent's own cache lifetime.
+    assert.ok(adjacent("--plugin-dir", `${dir}/plugin`));
+    assert.ok(!args.includes("--agents"), "the agents were given as a JSON list");
     assert.ok(adjacent("--mcp-config", `${dir}/mcp.json`));
     assert.ok(adjacent("--input-format", "stream-json"));
     // The host starts as any agent's turn does, so a definition lists the tools of Beethoven's server as its serve handler lists them: the rig's
@@ -62,7 +64,8 @@ test("ClaudeCodeCli.HostReplayTheHostSessionsStart", () =>
       assert.equal(block.host.background, true, "a start rewritten into the background returns at once");
       assert.ok(!("model_switch" in block.host), "no coordinator agent sits in the host's conversation, so nothing switches its model");
       assert.notEqual(block.one_model_per_process, true);
-      assert.equal(block.host.model, "haiku", "every recorded host session ran on haiku");
+      assert.equal(block.host.relay_models[0], "haiku", "the relay's cheapest candidate is haiku, as every recorded host session ran");
+      assert.ok(!("model" in block.host), "the relay's model is chosen from its candidates and the account, not fixed by the facts");
     }
     {
       // The MCP request carries the hook's call id, the hook runs under the shell the CLI's own Bash tool uses, the session is one process that takes many
@@ -161,7 +164,8 @@ test("ClaudeCodeCli.HostReplayAStartRewrittenOntoAnotherDefinitionItsModelInTheI
     assert.ok(replay.played.length >= 2);
     expectStartAnswer(replay.played[0], CARRIED_PROMPT);
     assert.equal(decisionOf(replay.played[1].answer), "allow", "the subagent's call of the server was refused");
-    await hasUsage(rig.engine, (8 - 4) + (5291 - 3727) + (5756 - 4077), 5291 - 3727, 218 - 132);
+    // The subagent's figures are those of its own assistant lines (one message here), whole input first: 2 fresh, none read, 1,564 written; 24 out.
+    await hasUsage(rig.engine, 2 + 1564, 0, 24);
   }));
 
 // A background start returns at once and its call stays open until the subagent ends: the host's turn ends while the subagent runs, nothing is
@@ -204,7 +208,8 @@ test("ClaudeCodeCli.HostReplayACarriedCallsUsageIsItsSubagentsOwn", () =>
     await replay.play(rig, child);
     const answer = (await first).body;
     assert.equal(answer.error, "", answer.error);
-    await hasUsage(rig.engine, (2 + 898 + 665) + (2 + 1563 + 105), 898 + 1563, 60 + 40);
+    // The subagent's figures are the sum of its own assistant lines (two messages): the whole input of each, what was read, and the output each line reports.
+    await hasUsage(rig.engine, (2 + 898 + 665) + (2 + 1563 + 105), 898 + 1563, 24 + 8);
   }));
 
 // Two plain calls on two routes of different models ride the one host: each start is rewritten onto its own model's definition, and the second
@@ -393,7 +398,10 @@ test("ClaudeCodeCli.EachResultsCostIsItsOwnShareOfTheProcessTotalOnTheHostSessio
 // A coordinator agent and a plain call share the one process: the coordinator agent starts the host and a plain call that comes after it is a
 // subagent of that same host, not a process of its own.
 test("ClaudeCodeCli.ACoordinatorAgentAndAPlainCallShareTheOneProcess", () =>
-  withHost({ settings: {} }, async (rig) => {
+  // Both calls' entries are what the engine says the roles use, so the one host starts with a definition for each.
+  withHost({ settings: {}, roleRoutes: { routes: [
+    { role: "file_worker", route: "", model: "haiku", provider: "claude_code_cli", effort: "low", tools: ["echo"], cache_lifetime_s: 300 },
+    { role: "file_worker", route: "", model: "sonnet", provider: "claude_code_cli", effort: "", tools: ["echo"], cache_lifetime_s: 300 }] } }, async (rig) => {
     const { child } = await bringUpHost(rig);
     rig.call("reply with the word ready", { agent: "x" });
     await child.awaitLines(2);

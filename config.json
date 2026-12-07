@@ -9,6 +9,16 @@
     "label_key": "web_claude_code_cli__allow_pay_as_you_go",
     "help_key": "web_claude_code_cli__allow_pay_as_you_go_help"
   },
+  "relay_model": {
+    "value": "",
+    "label_key": "web_claude_code_cli__relay_model",
+    "help_key": "web_claude_code_cli__relay_model_help"
+  },
+  "relay_effort": {
+    "value": "",
+    "label_key": "web_claude_code_cli__relay_effort",
+    "help_key": "web_claude_code_cli__relay_effort_help"
+  },
   "models_on": {
     "value": null,
     "label_key": "web_claude_code_cli__models_on",

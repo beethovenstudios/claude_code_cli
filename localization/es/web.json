@@ -9,6 +9,10 @@
         "web_claude_code_cli__allow_pay_as_you_go": "Permitir pago por uso",
         "web_claude_code_cli__allow_pay_as_you_go_help": "Usar un modelo cuyo plan ha caducado, facturado por uso. Desactivado: un modelo cuyo plan caducó no se ofrece. Se aplica desde la próxima carga.",
         "web_claude_code_cli__display_name": "Claude Code",
-        "web_claude_code_cli__notice": "Cada ejecución que inicia Beethoven deja los archivos de sesión propios de la CLI en su carpeta personal, en ~/.claude/projects/, y en la carpeta claude/ de su carpeta temporal, y ningún interruptor lo evita. La sesión anfitriona que lleva los agentes de Beethoven también guarda allí su transcripción, en ~/.claude/projects/, para que los turnos posteriores de un agente continúen en el subagente que empezó su trabajo."
+        "web_claude_code_cli__notice": "Cada ejecución que inicia Beethoven deja los archivos de sesión propios de la CLI en su carpeta personal, en ~/.claude/projects/, y en la carpeta claude/ de su carpeta temporal, y ningún interruptor lo evita. La sesión anfitriona que lleva los agentes de Beethoven también guarda allí su transcripción, en ~/.claude/projects/, para que los turnos posteriores de un agente continúen en el subagente que empezó su trabajo.",
+        "web_claude_code_cli__relay_model": "Modelo de relevo",
+        "web_claude_code_cli__relay_model_help": "El modelo en el que corre la sesión anfitriona, que solo inicia y devuelve los agentes que lleva. Vacío: el más barato de haiku, sonnet y opus que su cuenta tenga activado. Indique un id de modelo o una de esas palabras.",
+        "web_claude_code_cli__relay_effort": "Esfuerzo de relevo",
+        "web_claude_code_cli__relay_effort_help": "El esfuerzo con el que corre la sesión anfitriona. Vacío: el esfuerzo más bajo que admite Claude Code. Un esfuerzo mayor cuesta varias veces más por el mismo relevo."
     }
 }

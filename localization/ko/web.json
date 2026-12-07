@@ -9,6 +9,10 @@
         "web_claude_code_cli__allow_pay_as_you_go": "종량제 허용",
         "web_claude_code_cli__allow_pay_as_you_go_help": "플랜이 만료된 모델을 사용량 기준으로 청구하여 사용합니다. 끄면 플랜이 만료된 모델은 제공되지 않습니다. 다음 로드부터 적용됩니다.",
         "web_claude_code_cli__display_name": "Claude Code",
-        "web_claude_code_cli__notice": "Beethoven이 시작하는 모든 실행은 CLI 자체의 세션 파일을 홈 폴더의 ~/.claude/projects/ 와 임시 폴더의 claude/ 폴더에 남기며, 이를 막는 스위치는 없습니다. Beethoven의 에이전트를 실어 나르는 호스트 세션도 그 기록을 ~/.claude/projects/ 에 보관하므로, 에이전트의 이후 턴은 작업을 시작한 서브에이전트에서 이어질 수 있습니다."
+        "web_claude_code_cli__notice": "Beethoven이 시작하는 모든 실행은 CLI 자체의 세션 파일을 홈 폴더의 ~/.claude/projects/ 와 임시 폴더의 claude/ 폴더에 남기며, 이를 막는 스위치는 없습니다. Beethoven의 에이전트를 실어 나르는 호스트 세션도 그 기록을 ~/.claude/projects/ 에 보관하므로, 에이전트의 이후 턴은 작업을 시작한 서브에이전트에서 이어질 수 있습니다.",
+        "web_claude_code_cli__relay_model": "릴레이 모델",
+        "web_claude_code_cli__relay_model_help": "호스트 세션이 실행되는 모델로, 맡은 에이전트를 시작하고 되돌려 주기만 합니다. 비워 두면 계정에서 켜진 haiku, sonnet, opus 중 가장 저렴한 모델을 씁니다. 모델 ID나 이 단어 중 하나를 입력하세요.",
+        "web_claude_code_cli__relay_effort": "릴레이 강도",
+        "web_claude_code_cli__relay_effort_help": "호스트 세션이 실행되는 강도. 비워 두면 Claude Code가 받는 가장 낮은 강도입니다. 더 높은 강도는 같은 릴레이에 몇 배의 비용이 듭니다."
     }
 }

@@ -41,6 +41,23 @@ export function turnParams(id, text, extra = {}) {
 }
 
 /**
+ * What the engine says of the routes each role uses, unless a case says its own: the plugin's registered routes (the settings' `routes`) for the file worker,
+ * with the tools the serve exit lists and the five-minute lifetime the product gives it.
+ * Chat is left out, so nothing is warmed at load.
+ */
+function defaultRoleRoutes(options) {
+  const served = (options.served ?? [{ name: "echo" }]).map((one) => one.name);
+  const routes = [];
+  for (const entry of Array.isArray(options.settings?.routes) ? options.settings.routes : []) {
+    // The route's own effort, and none (a call that names no effort): the calls of these cases are the file worker's, whose lifetime is five minutes.
+    for (const effort of new Set([entry.effort ?? "", ""])) {
+      routes.push({ role: "file_worker", route: entry.register, model: entry.model, provider: "claude_code_cli", effort, tools: served, cache_lifetime_s: 300 });
+    }
+  }
+  return { routes };
+}
+
+/**
  * The plugin loaded and its exits answered; @p body gets the rig. options: edit (facts), settings, librarySettings, agents (names declared
  * before any call), serve (a function answering a serve frame, default: allow).
  *   call(text, extra)      posts a call; the promise of the post
@@ -51,7 +68,7 @@ export function turnParams(id, text, extra = {}) {
  *   state                  { opens, serves, spawns, dones, ended } the serve exit saw
  */
 export async function withClaude(options, body) {
-  const { engine, started, id } = await loadPlugin({ edit: options.edit, settings: options.settings, librarySettings: options.librarySettings, searchFolders: options.searchFolders });
+  const { engine, started, id } = await loadPlugin({ edit: options.edit, settings: options.settings, librarySettings: options.librarySettings, searchFolders: options.searchFolders, roleRoutes: options.roleRoutes ?? defaultRoleRoutes(options) });
   const state = { opens: [], serves: [], spawns: [], dones: [], ended: [], bound: [], verdict: { allow: true } };
   engine.onExit("serve", (frame) => {
     switch (frame.op) {
@@ -289,8 +306,30 @@ export const messagesWritten = (child) => child.lines().filter((line) => line &&
 /** The control requests written to @p child whose subtype is @p subtype. */
 export const controlsWritten = (child, subtype) => child.lines().filter((line) => line && typeof line === "object" && line.type === "control_request" && line.request?.subtype === subtype);
 
-/** The definitions the host process was started with (its agents.json). */
-export const definitionsOf = (rig, index = 0) => rig.jsonFile(index, "agents.json");
+/**
+ * The definitions the host process was started with, read from the agent files of its plugin folder: { "<plugin>:<name>": {model, effort?, tools, description,
+ * prompt, cacheTtl} }, each under the name the CLI uses for it (the start line and the start's answer name it so).
+ */
+export async function definitionsOf(rig) {
+  const log = await rig.engine.folderLog();
+  const out = {};
+  for (const path of log.writes.filter((one) => /\/plugin\/agents\/[^/]+\.md$/.test(one))) {
+    const text = (await rig.engine.folderRead(path)).text;
+    const end = text.indexOf("\n---", 3);
+    const one = { prompt: text.slice(end + 4).trim(), cacheTtl: "" };
+    for (const row of text.slice(3, end).split(/\r?\n/)) {
+      const nested = /^\s+cacheTtl:\s*"?([^"\s]+)"?\s*$/.exec(row);
+      if (nested) { one.cacheTtl = nested[1]; continue; }
+      const top = /^([A-Za-z_]+):\s*(.*)$/.exec(row);
+      if (top) one[top[1]] = top[2];
+    }
+    one.description = one.description ? JSON.parse(one.description) : "";
+    one.tools = (one.tools ?? "").split(", ").filter(Boolean);
+    out[`bvn:${one.name}`] = one;
+  }
+  return out;
+}
+
 /** The name of the definition in @p agents whose model is @p model and effort is @p effort, or "". */
 export const definitionNamedFor = (agents, model, effort) => Object.keys(agents).find((name) => agents[name].model === model && (agents[name].effort ?? "") === effort) ?? "";
 

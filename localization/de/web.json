@@ -9,6 +9,10 @@
         "web_claude_code_cli__allow_pay_as_you_go": "Nutzungsabhängige Abrechnung erlauben",
         "web_claude_code_cli__allow_pay_as_you_go_help": "Ein Modell nutzen, dessen Tarif abgelaufen ist, abgerechnet pro Nutzung. Aus: Ein Modell mit abgelaufenem Tarif wird nicht angeboten. Gilt ab dem nächsten Laden.",
         "web_claude_code_cli__display_name": "Claude Code",
-        "web_claude_code_cli__notice": "Jeder von Beethoven gestartete Lauf hinterlässt die eigenen Sitzungsdateien der CLI in Ihrem Home-Ordner, unter ~/.claude/projects/, und im Ordner claude/ Ihres temporären Ordners, und kein Schalter verhindert das. Die Host-Sitzung, die Beethovens Agenten trägt, legt ihr Protokoll ebenfalls dort ab, in ~/.claude/projects/, damit spätere Züge eines Agenten im Subagenten weiterlaufen können, der seine Arbeit begonnen hat."
+        "web_claude_code_cli__notice": "Jeder von Beethoven gestartete Lauf hinterlässt die eigenen Sitzungsdateien der CLI in Ihrem Home-Ordner, unter ~/.claude/projects/, und im Ordner claude/ Ihres temporären Ordners, und kein Schalter verhindert das. Die Host-Sitzung, die Beethovens Agenten trägt, legt ihr Protokoll ebenfalls dort ab, in ~/.claude/projects/, damit spätere Züge eines Agenten im Subagenten weiterlaufen können, der seine Arbeit begonnen hat.",
+        "web_claude_code_cli__relay_model": "Relay-Modell",
+        "web_claude_code_cli__relay_model_help": "Das Modell, auf dem die Host-Sitzung läuft; sie startet und übergibt nur die Agenten, die sie trägt. Leer: das günstigste von haiku, sonnet und opus, das Ihr Konto eingeschaltet hat. Geben Sie eine Modell-ID oder eines dieser Wörter an.",
+        "web_claude_code_cli__relay_effort": "Relay-Aufwand",
+        "web_claude_code_cli__relay_effort_help": "Der Aufwand, mit dem die Host-Sitzung läuft. Leer: der niedrigste Aufwand, den Claude Code kennt. Ein höherer Aufwand kostet für dasselbe Weiterreichen ein Mehrfaches."
     }
 }

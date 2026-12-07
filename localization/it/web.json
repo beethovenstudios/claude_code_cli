@@ -9,6 +9,10 @@
         "web_claude_code_cli__allow_pay_as_you_go": "Consenti il pagamento a consumo",
         "web_claude_code_cli__allow_pay_as_you_go_help": "Usa un modello il cui piano è scaduto, addebitato a consumo. Disattivato: un modello il cui piano è scaduto non viene offerto. Ha effetto dal prossimo caricamento.",
         "web_claude_code_cli__display_name": "Claude Code",
-        "web_claude_code_cli__notice": "Ogni esecuzione avviata da Beethoven lascia i file di sessione propri della CLI nella sua cartella personale, in ~/.claude/projects/, e nella cartella claude/ della sua cartella temporanea, e nessun interruttore lo impedisce. Anche la sessione host che porta gli agenti di Beethoven vi conserva la propria trascrizione, in ~/.claude/projects/, così i turni successivi di un agente possono proseguire nel subagente che ha iniziato il suo lavoro."
+        "web_claude_code_cli__notice": "Ogni esecuzione avviata da Beethoven lascia i file di sessione propri della CLI nella sua cartella personale, in ~/.claude/projects/, e nella cartella claude/ della sua cartella temporanea, e nessun interruttore lo impedisce. Anche la sessione host che porta gli agenti di Beethoven vi conserva la propria trascrizione, in ~/.claude/projects/, così i turni successivi di un agente possono proseguire nel subagente che ha iniziato il suo lavoro.",
+        "web_claude_code_cli__relay_model": "Modello del relay",
+        "web_claude_code_cli__relay_model_help": "Il modello su cui gira la sessione ospite, che si limita ad avviare e restituire gli agenti che porta. Vuoto: il più economico tra haiku, sonnet e opus che il tuo account ha attivato. Indica un id di modello o una di queste parole.",
+        "web_claude_code_cli__relay_effort": "Impegno del relay",
+        "web_claude_code_cli__relay_effort_help": "L'impegno con cui gira la sessione ospite. Vuoto: l'impegno più basso accettato da Claude Code. Un impegno più alto costa diverse volte di più per lo stesso relay."
     }
 }

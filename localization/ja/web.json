@@ -9,6 +9,10 @@
         "web_claude_code_cli__allow_pay_as_you_go": "従量課金を許可",
         "web_claude_code_cli__allow_pay_as_you_go_help": "プランが失効したモデルを従量課金で使います。オフの場合、プランが失効したモデルは提供されません。次回の読み込みから反映されます。",
         "web_claude_code_cli__display_name": "Claude Code",
-        "web_claude_code_cli__notice": "Beethoven が開始する実行のたびに、CLI 自身のセッションファイルがホームフォルダーの ~/.claude/projects/ と、一時フォルダーの claude/ フォルダーに残ります。これを止めるスイッチはありません。Beethoven のエージェントを載せるホストセッションも、その記録を ~/.claude/projects/ に保存します。これにより、エージェントの後続のターンは、その作業を始めたサブエージェントで続けられます。"
+        "web_claude_code_cli__notice": "Beethoven が開始する実行のたびに、CLI 自身のセッションファイルがホームフォルダーの ~/.claude/projects/ と、一時フォルダーの claude/ フォルダーに残ります。これを止めるスイッチはありません。Beethoven のエージェントを載せるホストセッションも、その記録を ~/.claude/projects/ に保存します。これにより、エージェントの後続のターンは、その作業を始めたサブエージェントで続けられます。",
+        "web_claude_code_cli__relay_model": "リレーのモデル",
+        "web_claude_code_cli__relay_model_help": "ホストセッションが動くモデル。抱えるエージェントを起動して返すだけです。空欄の場合は、アカウントで有効な haiku、sonnet、opus のうち最も安いもの。モデル ID か、これらの語のいずれかを指定してください。",
+        "web_claude_code_cli__relay_effort": "リレーの強度",
+        "web_claude_code_cli__relay_effort_help": "ホストセッションが動く強度。空欄の場合は Claude Code が受け付ける最も低い強度。強度を上げると、同じリレーでも数倍のコストがかかります。"
     }
 }
