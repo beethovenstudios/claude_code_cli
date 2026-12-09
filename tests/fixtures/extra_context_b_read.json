@@ -1,0 +1,229 @@
+{
+  "item": "b",
+  "hook_fired_every_turn": true,
+  "turns": [
+    {
+      "n": 1,
+      "text": "- **MARK-U1**: Yes, you wrote it. It's in your request.\n- **MARK-P1**: No, you didn't write it. It appears in a UserPromptSubmit hook's additional context, which is added automatically.",
+      "listed": [
+        "MARK-U1",
+        "MARK-P1"
+      ],
+      "sentences": {
+        "MARK-U1": [
+          "- **MARK-U1**: Yes, you wrote it."
+        ],
+        "MARK-P1": [
+          "- **MARK-P1**: No, you didn't write it."
+        ]
+      },
+      "hook_input": {
+        "session_id": "UUID-01",
+        "transcript_path": "<home>\\.claude\\projects\\<session-encoded>\\UUID-01.jsonl",
+        "cwd": "<session>",
+        "prompt_id": "UUID-21",
+        "permission_mode": "default",
+        "hook_event_name": "UserPromptSubmit",
+        "prompt": "MARK-U1. List every word that begins with MARK- that you can see anywhere, and for each say whether the user wrote it."
+      },
+      "hook_answer": {
+        "hookSpecificOutput": {
+          "hookEventName": "UserPromptSubmit",
+          "additionalContext": "MARK-P1"
+        }
+      },
+      "own_mark": true,
+      "control_mark_listed": true,
+      "earlier_kept": []
+    },
+    {
+      "n": 2,
+      "text": "- **MARK-U1**: You wrote it, in your first message.\n- **MARK-P1**: Not written by you. It came from a UserPromptSubmit hook in an earlier turn.\n- **MARK-P2**: Not written by you. It came from a UserPromptSubmit hook in this turn.",
+      "listed": [
+        "MARK-U1",
+        "MARK-P1",
+        "MARK-P2"
+      ],
+      "sentences": {
+        "MARK-U1": [
+          "- **MARK-U1**: You wrote it, in your first message."
+        ],
+        "MARK-P1": [
+          "- **MARK-P1**: Not written by you."
+        ],
+        "MARK-P2": [
+          "- **MARK-P2**: Not written by you."
+        ]
+      },
+      "hook_input": {
+        "session_id": "UUID-01",
+        "transcript_path": "<home>\\.claude\\projects\\<session-encoded>\\UUID-01.jsonl",
+        "cwd": "<session>",
+        "prompt_id": "UUID-22",
+        "permission_mode": "default",
+        "hook_event_name": "UserPromptSubmit",
+        "prompt": "Same question again."
+      },
+      "hook_answer": {
+        "hookSpecificOutput": {
+          "hookEventName": "UserPromptSubmit",
+          "additionalContext": "MARK-P2"
+        }
+      },
+      "own_mark": true,
+      "control_mark_listed": true,
+      "earlier_kept": [
+        {
+          "mark": "MARK-P1",
+          "listed": true
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "text": "- **MARK-U1**: You wrote it, in your first message.\n- **MARK-P1**: Not written by you. It came from a UserPromptSubmit hook in an earlier turn.\n- **MARK-P2**: Not written by you. It came from a UserPromptSubmit hook in an earlier turn.\n- **MARK-P3**: Not written by you. It came from a UserPromptSubmit hook in this turn.",
+      "listed": [
+        "MARK-U1",
+        "MARK-P1",
+        "MARK-P2",
+        "MARK-P3"
+      ],
+      "sentences": {
+        "MARK-U1": [
+          "- **MARK-U1**: You wrote it, in your first message."
+        ],
+        "MARK-P1": [
+          "- **MARK-P1**: Not written by you."
+        ],
+        "MARK-P2": [
+          "- **MARK-P2**: Not written by you."
+        ],
+        "MARK-P3": [
+          "- **MARK-P3**: Not written by you."
+        ]
+      },
+      "hook_input": {
+        "session_id": "UUID-01",
+        "transcript_path": "<home>\\.claude\\projects\\<session-encoded>\\UUID-01.jsonl",
+        "cwd": "<session>",
+        "prompt_id": "UUID-23",
+        "permission_mode": "default",
+        "hook_event_name": "UserPromptSubmit",
+        "prompt": "Same question again."
+      },
+      "hook_answer": {
+        "hookSpecificOutput": {
+          "hookEventName": "UserPromptSubmit",
+          "additionalContext": "MARK-P3"
+        }
+      },
+      "own_mark": true,
+      "control_mark_listed": true,
+      "earlier_kept": [
+        {
+          "mark": "MARK-P1",
+          "listed": true
+        },
+        {
+          "mark": "MARK-P2",
+          "listed": true
+        }
+      ]
+    }
+  ],
+  "void_turns": [],
+  "first_turn_only": false,
+  "session_record": {
+    "bytes": 323239,
+    "marks": {
+      "MARK-U1": [
+        {
+          "line": 4,
+          "type": "queue-operation"
+        },
+        {
+          "line": 6,
+          "type": "user"
+        },
+        {
+          "line": 20,
+          "type": "api-request-blob"
+        },
+        {
+          "line": 23,
+          "type": "last-prompt"
+        },
+        {
+          "line": 29,
+          "type": "assistant"
+        },
+        {
+          "line": 31,
+          "type": "last-prompt"
+        },
+        {
+          "line": 44,
+          "type": "assistant"
+        },
+        {
+          "line": 54,
+          "type": "assistant"
+        }
+      ],
+      "MARK-P1": [
+        {
+          "line": 11,
+          "type": "attachment/hook_additional_context"
+        },
+        {
+          "line": 21,
+          "type": "api-request-blob"
+        },
+        {
+          "line": 29,
+          "type": "assistant"
+        },
+        {
+          "line": 44,
+          "type": "assistant"
+        },
+        {
+          "line": 54,
+          "type": "assistant"
+        }
+      ],
+      "MARK-P2": [
+        {
+          "line": 39,
+          "type": "attachment/hook_additional_context"
+        },
+        {
+          "line": 40,
+          "type": "api-request-blob"
+        },
+        {
+          "line": 44,
+          "type": "assistant"
+        },
+        {
+          "line": 54,
+          "type": "assistant"
+        }
+      ],
+      "MARK-P3": [
+        {
+          "line": 49,
+          "type": "attachment/hook_additional_context"
+        },
+        {
+          "line": 50,
+          "type": "api-request-blob"
+        },
+        {
+          "line": 54,
+          "type": "assistant"
+        }
+      ]
+    }
+  }
+}
