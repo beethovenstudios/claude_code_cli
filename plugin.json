@@ -32,5 +32,10 @@
     "console": {},
     "dialog": {},
     "locale": { "prefix": "web_claude_code_cli__" }
+  },
+  "targets": {
+    "login": { "act": "console", "program": "claude", "args": ["auth", "login"] },
+    "update": { "act": "update", "program": "claude", "args": ["update"] },
+    "install": { "act": "install", "windows": { "program": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "irm https://claude.ai/install.ps1 | iex"] }, "posix": { "program": "/bin/sh", "args": ["-c", "curl -fsSL https://claude.ai/install.sh | bash"] } }
   }
 }
