@@ -255,3 +255,10 @@ test("ClaudeCodeCli.ItsAccountOffersLoginAndInstallAndNoRefresh", () =>
 
 const config = () => JSON.parse(pluginFile("config.json"));
 
+// Claude Code's native install updates itself in the background while sessions run and keeps the version a running session uses, so its
+// update may run beside running instances: the facts say so, with the vendor's page as the source.
+test("ClaudeCodeCli.ItsFactsSayItsUpdateMayRunBesideRunningInstances", () => {
+  const all = facts();
+  assert.equal(all.update_beside_running, true);
+  assert.match(all.sources.update_beside_running ?? "", /code\.claude\.com\/docs\/en\/setup/, "the fact names no vendor page as its source");
+});
