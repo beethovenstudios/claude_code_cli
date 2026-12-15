@@ -18,7 +18,6 @@ import { loadPlugin } from "./harness.mjs";
 
 const line = (child, object) => child.line(JSON.stringify(object));
 const has = (whole, part) => whole.includes(part);
-const hasUsage = (engine, input, cached, output) => engine.awaitUsage((list) => list.some((one) => one.tokens_in === input && one.tokens_cached === cached && one.tokens_out === output));
 /** A barrier on the plugin's lane: answered once everything queued before it was handled. */
 const barrier = (rig) => rig.engine.ask("account", "status", {});
 const TOOLS = ["Task", "mcp__bvn__echo", "mcp__bvn__slow"];
@@ -36,9 +35,11 @@ test("ClaudeCodeCli.HostReplayTheHostSessionsStart", () =>
     assert.equal(args.filter((arg) => arg === "--forward-subagent-text").length, 1);
     assert.ok(!args.includes("--no-session-persistence"), "a finished subagent cannot be continued without its session");
     assert.ok(adjacent("--tools", "Agent,SendMessage"), JSON.stringify(args));
-    // The agents are files of a plugin folder: a JSON list given with --agents drops each agent's own cache lifetime.
-    assert.ok(adjacent("--plugin-dir", `${dir}/plugin`));
+    // The agents are project agent files of the session's folder: a JSON list given with --agents drops each agent's own cache lifetime, and a
+    // plugin folder's agents ignore the servers they name.
+    assert.ok(!args.includes("--plugin-dir"), "the agents were given as a plugin folder");
     assert.ok(!args.includes("--agents"), "the agents were given as a JSON list");
+    assert.ok((await rig.engine.folderLog()).writes.some((one) => one.startsWith(`${child.folder}/.claude/agents/`)), "no project agent file was written");
     assert.ok(adjacent("--mcp-config", `${dir}/mcp.json`));
     assert.ok(adjacent("--input-format", "stream-json"));
     // The host starts as any agent's turn does, so a definition lists the tools of Beethoven's server as its serve handler lists them: the rig's
@@ -165,7 +166,11 @@ test("ClaudeCodeCli.HostReplayAStartRewrittenOntoAnotherDefinitionItsModelInTheI
     expectStartAnswer(replay.played[0], CARRIED_PROMPT);
     assert.equal(decisionOf(replay.played[1].answer), "allow", "the subagent's call of the server was refused");
     // The subagent's figures are those of its own assistant lines (one message here), whole input first: 2 fresh, none read, 1,564 written; 24 out.
-    await hasUsage(rig.engine, 2 + 1564, 0, 24);
+    // They ride the call's answer and are filed with it by the host, not by the plugin.
+    assert.equal(answer.prompt_tokens, 2 + 1564);
+    assert.equal(answer.cached_tokens, 0);
+    assert.equal(answer.cache_written_tokens, 1564);
+    assert.equal(answer.completion_tokens, 24);
   }));
 
 // A background start returns at once and its call stays open until the subagent ends: the host's turn ends while the subagent runs, nothing is
@@ -209,7 +214,10 @@ test("ClaudeCodeCli.HostReplayACarriedCallsUsageIsItsSubagentsOwn", () =>
     const answer = (await first).body;
     assert.equal(answer.error, "", answer.error);
     // The subagent's figures are the sum of its own assistant lines (two messages): the whole input of each, what was read, and the output each line reports.
-    await hasUsage(rig.engine, (2 + 898 + 665) + (2 + 1563 + 105), 898 + 1563, 24 + 8);
+    assert.equal(answer.prompt_tokens, (2 + 898 + 665) + (2 + 1563 + 105));
+    assert.equal(answer.cached_tokens, 898 + 1563);
+    assert.equal(answer.cache_written_tokens, 665 + 105);
+    assert.equal(answer.completion_tokens, 24 + 8);
   }));
 
 // Two plain calls on two routes of different models ride the one host: each start is rewritten onto its own model's definition, and the second
@@ -427,27 +435,27 @@ test("ClaudeCodeCli.AHostAPlainCallStartsWritesNoFirstMessage", () =>
     assert.ok(!content.includes("THE-CALLERS-OWN-WORDS"), "the call's words were written as the host's first message");
   }));
 
-// A host a plain call starts is given Beethoven's server like any other: its server file names the server by the relay's words, and every
-// definition it was started with lists the server's tools as the CLI names them (a definition with no tool it can use is refused by the CLI).
-test("ClaudeCodeCli.AHostAPlainCallStartsNamesTheServerAndEveryDefinitionListsItsTools", () =>
+// A host a plain call starts names no server of Beethoven's in its own server file (its prompt holds none of the tools), and every definition it was
+// started with lists its role's tools as the CLI names them and holds the server inline, with the relay's own words and the tools the engine lists a
+// connection (a connection that names none is listed nothing, and the CLI's init line then held none of the server's tools and refused each subagent).
+test("ClaudeCodeCli.AHostAPlainCallStartsNamesNoServerAndEveryDefinitionHoldsItsOwn", () =>
   withHost({ second: "sonnet" }, async (rig) => {
     rig.call("THE-CALLS-OWN-WORDS", carriedTurn("cc-high", "sonnet", "high", "THE-CALLS-OWN-WORDS"));
     const child = await rig.process(0);
     const dir = child.argv[child.argv.indexOf("--settings") + 1].replace(/\/settings\.json$/, "");
     const servers = await rig.jsonFile(0, "mcp.json");
-    assert.ok(servers.mcpServers?.bvn, `the host a plain call started names no server: ${JSON.stringify(servers)}`);
-    assert.ok(servers.mcpServers.bvn.command.endsWith("bvn_relay"), servers.mcpServers.bvn.command);
-    // The server file names the tools the host's definitions list, after the relay's own words: the engine lists a connection no more than the tools its
-    // command line names ("a connection that names none is listed nothing"), so a host started with none connected the CLI to a server that served it
-    // nothing, and the CLI's init line held none of the server's tools and refused each subagent for want of them.
-    assert.deepEqual(servers.mcpServers.bvn.args, ["mcp", "--conf", `${dir}/bvn_relay.json`, "--tools", "echo"]);
+    assert.deepEqual(Object.keys(servers.mcpServers ?? {}), [], `the host a plain call started names a server: ${JSON.stringify(servers)}`);
     const agents = await definitionsOf(rig);
     assert.ok(Object.keys(agents).length > 0, "the host was started with no definition");
     for (const [name, entry] of Object.entries(agents)) {
       assert.ok(entry.tools.length > 0, `${name} lists no tool it can use`);
-      assert.ok(entry.tools.includes("mcp__bvn__echo"), `${name} lists none of the served tools: ${JSON.stringify(entry)}`);
       assert.deepEqual(entry.tools, ["mcp__bvn__echo"], `${name} lists other than one tool for each tool the start lists: ${JSON.stringify(entry)}`);
       for (const tool of entry.tools) assert.ok(tool.startsWith("mcp__bvn__"), `${name} lists ${tool}, which is not the server's`);
+      const command = /^\s+command:\s*(".*")\s*$/m.exec(entry.text);
+      const args = /^\s+args:\s*(\[.*\])\s*$/m.exec(entry.text);
+      assert.ok(command && args, `${name} holds no inline server: ${entry.text}`);
+      assert.ok(JSON.parse(command[1]).endsWith("bvn_relay"), command[1]);
+      assert.deepEqual(JSON.parse(args[1]), ["mcp", "--conf", `${dir}/bvn_relay.json`, "--tools", "echo"]);
     }
   }));
 

@@ -307,16 +307,16 @@ export const messagesWritten = (child) => child.lines().filter((line) => line &&
 export const controlsWritten = (child, subtype) => child.lines().filter((line) => line && typeof line === "object" && line.type === "control_request" && line.request?.subtype === subtype);
 
 /**
- * The definitions the host process was started with, read from the agent files of its plugin folder: { "<plugin>:<name>": {model, effort?, tools, description,
+ * The definitions the host process was started with, read from the project agent files of its session folder: { "<name>": {model, effort?, tools, description,
  * prompt, cacheTtl} }, each under the name the CLI uses for it (the start line and the start's answer name it so).
  */
 export async function definitionsOf(rig) {
   const log = await rig.engine.folderLog();
   const out = {};
-  for (const path of log.writes.filter((one) => /\/plugin\/agents\/[^/]+\.md$/.test(one))) {
+  for (const path of log.writes.filter((one) => /\/\.claude\/agents\/[^/]+\.md$/.test(one))) {
     const text = (await rig.engine.folderRead(path)).text;
     const end = text.indexOf("\n---", 3);
-    const one = { prompt: text.slice(end + 4).trim(), cacheTtl: "" };
+    const one = { prompt: text.slice(end + 4).trim(), cacheTtl: "", text };
     for (const row of text.slice(3, end).split(/\r?\n/)) {
       const nested = /^\s+cacheTtl:\s*"?([^"\s]+)"?\s*$/.exec(row);
       if (nested) { one.cacheTtl = nested[1]; continue; }
@@ -325,7 +325,7 @@ export async function definitionsOf(rig) {
     }
     one.description = one.description ? JSON.parse(one.description) : "";
     one.tools = (one.tools ?? "").split(", ").filter(Boolean);
-    out[`bvn:${one.name}`] = one;
+    out[one.name] = one;
   }
   return out;
 }

@@ -108,7 +108,8 @@
     "host": { "relay_models": ["haiku", "sonnet", "opus"], "background": true, "continue_tool": "SendMessage",
               "subagent_fields": ["model", "effort", "system_prompt"],
               "start_models": ["sonnet", "opus", "haiku", "fable"],
-              "agent_namespace": "bvn",
+              "agent_folder": ".claude/agents",
+              "agent_servers_field": "mcpServers",
               "cache_ttl": { "300": "5m", "3600": "1h" } }
   },
   "filter_stop": {
@@ -134,7 +135,8 @@
     "effort": "claude --help (2.1.319 lists low, medium, high, xhigh and max) and the model documentation; recorded: --effort low accepted with sonnet; a subagent definition in --agents whose effort is not one of these (ultracode, once listed here) makes the CLI refuse to start (Invalid --agents configuration, seen in a live run 2026-11-08)",
     "process.host.relay_models": "the words the relay's model is chosen from, cheapest first (haiku, sonnet, opus), after Anthropic's price page; the first that matches a model the account has on is used, and the plugin's relay_model setting overrides it",
     "process.host.cache_ttl": "the words the CLI takes for a cache lifetime, by seconds: an agent file's experimental.cacheTtl is 5m or 1h (the schema of 2.1.337, recorded by CH4 item 13b: an agent given by --plugin-dir wrote the column its file named; one given by --agents wrote 5m whatever it named)",
-    "process.host.agent_namespace": "the name of the plugin folder the host's agents are files of: the CLI names such an agent <namespace>:<name> in a start's subagent_type and its hook (CH4 item 13b)",
+    "process.host.agent_folder": "the folder, in the host session's own folder, whose files are the host's subagents: a project agent file (.claude/agents/<name>.md), loaded once the folder is trusted. The documentation (https://code.claude.com/docs/en/sub-agents.md, 'Choose the subagent scope'): \"For security reasons, plugin subagents don't support the `hooks`, `mcpServers`, or `permissionMode` frontmatter fields. These fields are ignored when loading agents from a plugin.\" So an agent that connects Beethoven's server is a project agent, named by its own name (no <plugin>: in front). Whether -p trusts the session's folder for project agents is not documented and is checked by a real request",
+    "process.host.agent_servers_field": "the frontmatter member that holds a subagent's own servers, each entry an inline definition keyed by the server's name in the .mcp.json schema (https://code.claude.com/docs/en/sub-agents.md, 'Scope MCP servers to a subagent'): \"To keep an MCP server out of the main conversation entirely and avoid its tool descriptions consuming context there, define it inline here rather than in .mcp.json.\" Inline servers are connected when the subagent starts and disconnected when the last agent using them finishes. The host's own --mcp-config names none, because --tools \"doesn't affect MCP tools\" (https://code.claude.com/docs/en/cli-reference), which left every mcp__bvn__ tool in the host's prompt (26,358 tokens written on its first call, recorded in the owner's run of 2026-12-15)",
     "env.unset.cache_ttl": "CLAUDE_CODE_PROMPT_CACHE_TTL and CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL are unset at each start: the variables outrank an agent's own cacheTtl in the CLI's resolver, so a person's own would make every agent's lifetime false",
     "env.unset": "in non-interactive mode a present API key is always used, which would defeat the subscription",
     "env.unset.session": "CLAUDECODE and CLAUDE_CODE_ENTRYPOINT were unset in every recorded run (the plugin removes them on each start as well), so a child never inherits the CLI's own session",

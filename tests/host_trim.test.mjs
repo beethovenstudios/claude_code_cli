@@ -1,5 +1,5 @@
-// Claude Code's host trimmed to one process: each carried agent is an agent file of a plugin folder in the session's own folder, naming its role's
-// cache lifetime, and the host is given the folder and no JSON list of agents; the environment and the settings name no cache lifetime; the relay
+// Claude Code's host trimmed to one process: each carried agent is a project agent file in the session's own folder, naming its role's
+// cache lifetime, and the host is given no JSON list of agents and no plugin folder; the environment and the settings name no cache lifetime; the relay
 // runs on the model and effort the settings (or the cheapest one on) say; a carried turn's figures are read once from the subagent's own lines.
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -51,31 +51,27 @@ function frontmatterOf(text) {
   return out;
 }
 
-/** The agent files the start wrote under the plugin folder: { name: frontmatter }. */
+/** The agent files the start wrote under the session's `.claude/agents`: { name: frontmatter }. */
 async function agentFiles(rig) {
   const log = await rig.engine.folderLog();
   const found = {};
-  for (const path of log.writes.filter((one) => /\/plugin\/agents\/[^/]+\.md$/.test(one))) {
+  for (const path of log.writes.filter((one) => /\/\.claude\/agents\/[^/]+\.md$/.test(one))) {
     found[path.slice(path.lastIndexOf("/") + 1, -3)] = frontmatterOf((await rig.engine.folderRead(path)).text);
   }
   return found;
 }
 
-// Every carried agent is an agent file of a plugin folder under the session's own folder, with the lifetime of its role (an hour for the leads, five
-// minutes for a file worker); the host starts with `--plugin-dir` and no `--agents`; nothing is written to the project's `.claude` or the home; one
-// process carries all of them.
+// Every carried agent is a project agent file under the session's own folder, with the lifetime of its role (an hour for the leads, five
+// minutes for a file worker); the host starts with no `--plugin-dir` and no `--agents`; nothing is written to the project's `.claude` or the home
+// (every agent file is under the start's own working folder, a folder Beethoven made); one process carries all of them.
 test("ClaudeCodeHostTrim.EachDefinitionNamesItsRolesLifetime", () =>
   withHost({ second: "sonnet", roleRoutes: ROLES }, async (rig) => {
     rig.call("THE-WORDS", { ...carriedTurn("cc-low", "haiku", "low", "THE-WORDS"), role: "orchestrator" });
     const child = await rig.process(0);
     const args = child.argv;
-    const dir = valueAfter(args, "--settings").replace(/\/settings\.json$/, "");
-    assert.equal(valueAfter(args, "--plugin-dir"), `${dir}/plugin`, JSON.stringify(args));
+    assert.ok(!args.includes("--plugin-dir"), "the host was given a plugin folder, whose agents ignore the servers they name");
     assert.ok(!args.includes("--agents"), "the host was given its agents as JSON, which drops each one's lifetime");
     const log = await rig.engine.folderLog();
-    const manifest = log.writes.find((one) => one.endsWith("/plugin/.claude-plugin/plugin.json"));
-    assert.ok(manifest, "no plugin manifest was written");
-    assert.equal(JSON.parse((await rig.engine.folderRead(manifest)).text).name, "bvn");
     const files = await agentFiles(rig);
     const wanted = (model, effort) => Object.values(files).find((one) => one.model === model && one.effort === effort);
     assert.equal(wanted("sonnet", "high")?.cacheTtl, "1h", JSON.stringify(files));
@@ -84,21 +80,22 @@ test("ClaudeCodeHostTrim.EachDefinitionNamesItsRolesLifetime", () =>
     assert.equal(wanted("sonnet", "medium")?.tools, "mcp__bvn__echo, mcp__bvn__read_file", "the file worker's agent lists other than its tools");
     assert.equal(wanted("haiku", "low")?.tools, "mcp__bvn__echo");
     for (const [name, one] of Object.entries(files)) assert.equal(one.name, name, "an agent's file is not named for the agent");
-    assert.ok(!log.writes.some((one) => /\/\.claude\/agents\//.test(one) || one.endsWith("/agents.json")), JSON.stringify(log.writes));
+    assert.ok(log.writes.filter((one) => /\/\.claude\/agents\//.test(one)).every((one) => one.startsWith(`${child.folder}/.claude/agents/`)), JSON.stringify(log.writes));
+    assert.ok(!log.writes.some((one) => one.endsWith("/agents.json")), JSON.stringify(log.writes));
     assert.equal(rig.children.length, 1, "more than one process carries the agents");
   }));
 
-// A plugin's agents are named with their plugin: the line that asks the host for a subagent names `bvn:<agent>`, the agent is a file of that name,
-// and the start's answer names the same.
-test("ClaudeCodeHostTrim.APluginAgentIsNamedWithItsPlugin", () =>
+// A project agent is named for itself: the line that asks the host for a subagent names `<agent>`, the agent is a file of that name, and the start's
+// answer names the same.
+test("ClaudeCodeHostTrim.AnAgentIsNamedForItself", () =>
   withHost({ second: "sonnet", roleRoutes: ROLES }, async (rig) => {
     const { child } = await bringUpHost(rig);
     rig.call("THE-CARRIED-WORDS", carriedTurn("cc-high", "sonnet", "high", "THE-CARRIED-WORDS"));
     await child.awaitLines(2);
     const asked = messagesWritten(child)[1];
     const named = agentOf(asked);
-    assert.ok(named.startsWith("bvn:"), `the start line names '${named}', not an agent of the plugin: ${asked}`);
-    assert.ok(Object.keys(await agentFiles(rig)).includes(named.slice("bvn:".length)), `no agent file is named ${named}`);
+    assert.ok(!named.includes(":"), `the start line names '${named}', an agent with a plugin in front of it: ${asked}`);
+    assert.ok(Object.keys(await agentFiles(rig)).includes(named), `no agent file is named ${named}`);
     const printed = await startOf(rig, child, "TOOL-USE-61", asked);
     assert.equal(decisionOf(printed), "allow", JSON.stringify(printed));
     assert.equal(updatedOf(printed).subagent_type, named);
@@ -208,18 +205,22 @@ test("ClaudeCodeHostTrim.ASubagentsFiguresAreReadFromItsAssistantLinesOnce", () 
     assert.equal(body.content, "THE-ANSWER");
     assert.equal(body.kept_input_tokens, 30000, "the turn's kept input is not the last call's whole input");
     assert.equal(body.cache_lifetime_s, 300, "the lifetime is not the column the subagent's writes landed in");
-    const records = await rig.engine.awaitUsage((list) => list.some((one) => one.tokens_in === 75000));
-    assert.equal(records.filter((one) => one.tokens_in === 75000 && one.tokens_cached === 64980 && one.tokens_out === 60).length, 1,
-      `the turn's spend is not the sum of its three calls, filed once: ${JSON.stringify(records)}`);
+    // The spend is the sum of its three calls (each message once) and rides the call's answer, which the host files from; the plugin files none beside it.
+    assert.equal(body.prompt_tokens, 75000, "the turn's spend is not the sum of its three calls");
+    assert.equal(body.cached_tokens, 64980);
+    assert.equal(body.cache_written_tokens, 4995 + 4995);
+    assert.equal(body.completion_tokens, 60);
   }));
 
-// The turn is filed once: the host's result, which also carries the subagent's tokens for the time it ran, adds no second record of them.
-test("ClaudeCodeHostTrim.ACarriedTurnsFiguresAreFiledOnce", () =>
+// The turn's tokens are counted once: they ride the call's answer, which the host files from, and the host's result, which also carries the subagent's tokens
+// for the time it ran, adds no record of them (the plugin files only the host's own turns).
+test("ClaudeCodeHostTrim.ACarriedTurnsFiguresRideTheAnswerAndAreNotFiledBesideIt", () =>
   withHost({ second: "sonnet", roleRoutes: ROLES }, async (rig) => {
-    await carriedThreeCalls(rig);
+    const body = await carriedThreeCalls(rig);
+    assert.equal(body.prompt_tokens, 75000);
     const records = await rig.engine.awaitUsage((list) => list.length > 0);
     const mine = records.filter((one) => one.tokens_in === 75000);
-    assert.equal(mine.length, 1, `a carried turn's tokens were filed ${mine.length} times: ${JSON.stringify(records)}`);
+    assert.equal(mine.length, 0, `a carried turn's tokens were filed beside the answer that carries them: ${JSON.stringify(records)}`);
   }));
 
 // `end_session` with a background subagent still running ends the turn as an error and the process with code 1, and the subagent gets no notice of its
