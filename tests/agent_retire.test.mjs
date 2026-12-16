@@ -42,6 +42,8 @@ test("ClaudeCodeAgentHome.AStartRemovesTheDefinitionsItNoLongerNames", () =>
     const before = [...new Set(await written(rig))];
     assert.equal(before.length, 3, JSON.stringify(before));
     first.exit(0);
+    // The next call must find the process gone: wait for the plugin to have read its exit (its news on the bus), not only for its queue to be idle.
+    await rig.engine.awaitBus(`plugin.${rig.id}.process_ended`);
     await rig.settle();
 
     const seen = (await written(rig)).length;
