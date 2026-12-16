@@ -45,7 +45,7 @@ test("ClaudeCodeCli.ServedStartArgs", () =>
     { role: "user", content: "reply with the word ready", text: "reply with the word ready", segments: [] }] } }, async (rig, child) => {
     const dir = (await rig.file(0, "settings.json")) === null ? "" : child.argv[child.argv.indexOf("--settings") + 1].replace(/\/settings\.json$/, "");
     assert.deepEqual(child.argv, ["-p", "--verbose", "--output-format", "stream-json", "--settings", `${dir}/settings.json`, "--setting-sources",
-      "project,local", "--no-session-persistence", "--model", "opus", "--effort", "high", "--system-prompt-file", `${dir}/system.md`]);
+      "user", "--no-session-persistence", "--model", "opus", "--effort", "high", "--system-prompt-file", `${dir}/system.md`]);
     for (const gone of ["--safe-mode", "--tools", "--disallowedTools", "--bare", "--pure"]) assert.ok(!child.argv.includes(gone), gone);
     // The system prompt rides a file of the session, the prompt rides stdin, and stdin closes: a one-shot call.
     assert.ok((await rig.file(0, "system.md")).includes("be brief"));

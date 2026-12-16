@@ -32,12 +32,12 @@ test("ClaudeCodeConfigFolder.AStartCarriesIt", () =>
   }));
 
 // The carried session (the host of chat's subagent) runs in it too, on the arguments that let a project agent file and its inline server connect.
-test("ClaudeCodeConfigFolder.TheCarriedSessionRunsInItOnProjectAndLocalSettings", () =>
+test("ClaudeCodeConfigFolder.TheCarriedSessionRunsInItOnTheUserSettingsAlone", () =>
   withHost({ second: "sonnet" }, async (rig) => {
     rig.call("THE-WORDS", { ...carriedTurn("cc-low", "haiku", "low", "THE-WORDS"), role: "orchestrator" });
     const child = await rig.process(0);
     assert.match(child.env.CLAUDE_CONFIG_DIR ?? "", CONFIG_FOLDER);
-    assert.equal(valueAfter(child.argv, "--setting-sources"), "project,local");
+    assert.equal(valueAfter(child.argv, "--setting-sources"), "user");
     assert.ok(!child.argv.includes("--strict-mcp-config"), "the agents' inline servers are refused");
     assert.equal(valueAfter(child.argv, "--tools"), "Agent,SendMessage");
   }));

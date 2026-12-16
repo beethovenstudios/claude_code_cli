@@ -54,6 +54,18 @@ test("ClaudeCodeAgentHome.TheFactsPutTheAgentFilesInTheConfigFoldersAgents", () 
   assert.ok(cited.includes("hasTrustDialogAccepted"), `the facts do not give the trust rule that decides it: ${cited}`);
 });
 
+// The setting sources are the one that reads the config folder: the CLI scans <config folder>/agents (and its commands and output styles) only when
+// `user` is among them (a no-login run's debug log shows "Failed to stat directory <config>\\agents" under user and under user,project and never under
+// project,local), and the session folder holds no .claude, so project and local add nothing. The folder is the plugin's own: nothing of the person's is in it.
+test("ClaudeCodeAgentHome.TheSettingSourcesAreTheUserOneAlone", () => {
+  const all = facts();
+  assert.ok(all.literals.includes("user"), "the facts' arguments do not name the user setting source");
+  assert.ok(!all.literals.includes("project,local"), "the facts still name project,local");
+  const cited = all.sources["modes.text"] ?? "";
+  assert.ok(cited.includes("--setting-sources user"), `the facts do not say which sources are read: ${cited}`);
+  assert.ok(cited.includes("Failed to stat directory"), `the facts do not cite the debug evidence: ${cited}`);
+});
+
 // Each carried role is a file of the kept folder's agents folder (a user-level agent file of Claude Code's own config folder), holding its inline server.
 test("ClaudeCodeAgentHome.EachRoleIsAUserAgentFileOfTheKeptFolder", async () => {
   const plan = await planFor("mcp", hostRequest());

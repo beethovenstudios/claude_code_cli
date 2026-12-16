@@ -26,7 +26,7 @@ test("ClaudeCodeCli.TheServedProbeReadsNothing", async () => {
   await withClaude({ edit: noHost }, async (rig) => {
     const call = rig.call("reply with the word ready", { agent: "x" });
     const child = await rig.process(0);
-    assert.equal(child.argv[child.argv.indexOf("--setting-sources") + 1], "project,local");
+    assert.equal(child.argv[child.argv.indexOf("--setting-sources") + 1], "user");
     assert.ok("CLAUDE_CODE_DISABLE_CLAUDE_MDS" in child.env);
     assert.ok("CLAUDE_CODE_DISABLE_AUTO_MEMORY" in child.env);
     await playStream(rig, child, lines, [pre, post]);
