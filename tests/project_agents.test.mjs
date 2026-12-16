@@ -49,11 +49,11 @@ function frontmatterOf(text) {
   return out;
 }
 
-/** The agent files the start wrote under the session's `.claude/agents/`: { name: frontmatter }. */
+/** The agent files the start wrote in the plugin's config folder (claude_config/agents of its kept folder): { name: frontmatter }. */
 async function projectAgents(rig, dir) {
   const log = await rig.engine.folderLog();
   const found = {};
-  for (const path of log.writes.filter((one) => one.startsWith(`${dir}/.claude/agents/`) && one.endsWith(".md"))) {
+  for (const path of log.writes.filter((one) => /\/claude_config\/agents\/[^/]+\.md$/.test(one))) {
     found[path.slice(path.lastIndexOf("/") + 1, -3)] = frontmatterOf((await rig.engine.folderRead(path)).text);
   }
   return found;
@@ -86,7 +86,7 @@ test("ClaudeCodeProjectAgents.EachRoleIsAProjectAgentFileWithItsOwnServer", () =
     assert.ok(!log.writes.some((one) => /\/plugin\/agents\//.test(one)), `an agent is still a file of a plugin folder: ${JSON.stringify(log.writes)}`);
     const files = await projectAgents(rig, dir);
     const wanted = (model, effort) => Object.values(files).find((one) => one.members.model === model && one.members.effort === effort);
-    assert.ok(wanted("haiku", "low"), `no project agent file under ${dir}/.claude/agents/: ${JSON.stringify(log.writes)}`);
+    assert.ok(wanted("haiku", "low"), `no agent file under the config folder's agents: ${JSON.stringify(log.writes)}`);
     assert.equal(wanted("haiku", "low").members.tools, "mcp__bvn__echo");
     assert.equal(wanted("sonnet", "medium").members.tools, "mcp__bvn__echo, mcp__bvn__read_file", "the file worker's agent lists other than its tools");
     assert.equal(wanted("sonnet", "high").cacheTtl, "1h");
@@ -122,7 +122,7 @@ test("ClaudeCodeProjectAgents.AnAgentIsNamedWithNoNamespace", () =>
 
     const host = facts().process.host;
     assert.ok(!host.agent_namespace, `the facts still name a plugin folder: ${host.agent_namespace}`);
-    assert.equal(host.agent_folder, ".claude/agents");
+    assert.equal(host.agent_folder, "claude_config/agents");
     assert.equal(host.agent_servers_field, "mcpServers");
     const cited = facts().sources["process.host.agent_folder"] ?? "";
     assert.ok(cited.includes("https://code.claude.com/docs/en/sub-agents.md"), `the facts do not cite the documentation: ${cited}`);
@@ -135,7 +135,7 @@ test("ClaudeCodeProjectAgents.TheHooksStayInTheSessionsSettings", () =>
     rig.call("THE-WORDS", carriedTurn("cc-low", "haiku", "low", "THE-WORDS"));
     const child = await rig.process(0);
     const settings = await rig.jsonFile(0, "settings.json");
-    assert.deepEqual(Object.keys(settings), ["hooks"]);
+    assert.deepEqual(Object.keys(settings).sort(), ["disableClaudeAiConnectors", "hooks"]);
     assert.ok(Array.isArray(settings.hooks.PreToolUse) && Array.isArray(settings.hooks.PostToolUse));
     assert.ok(child.argv.includes("--settings"));
   }));

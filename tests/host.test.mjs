@@ -39,7 +39,7 @@ test("ClaudeCodeCli.HostReplayTheHostSessionsStart", () =>
     // plugin folder's agents ignore the servers they name.
     assert.ok(!args.includes("--plugin-dir"), "the agents were given as a plugin folder");
     assert.ok(!args.includes("--agents"), "the agents were given as a JSON list");
-    assert.ok((await rig.engine.folderLog()).writes.some((one) => one.startsWith(`${child.folder}/.claude/agents/`)), "no project agent file was written");
+    assert.ok((await rig.engine.folderLog()).writes.some((one) => /\/claude_config\/agents\//.test(one)), "no agent file was written in the config folder");
     assert.ok(adjacent("--mcp-config", `${dir}/mcp.json`));
     assert.ok(adjacent("--input-format", "stream-json"));
     // The host starts as any agent's turn does, so a definition lists the tools of Beethoven's server as its serve handler lists them: the rig's

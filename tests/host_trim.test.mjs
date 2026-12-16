@@ -1,4 +1,4 @@
-// Claude Code's host trimmed to one process: each carried agent is a project agent file in the session's own folder, naming its role's
+// Claude Code's host trimmed to one process: each carried agent is a user-level agent file in the plugin's config folder, naming its role's
 // cache lifetime, and the host is given no JSON list of agents and no plugin folder; the environment and the settings name no cache lifetime; the relay
 // runs on the model and effort the settings (or the cheapest one on) say; a carried turn's figures are read once from the subagent's own lines.
 // SPDX-License-Identifier: Apache-2.0
@@ -51,11 +51,11 @@ function frontmatterOf(text) {
   return out;
 }
 
-/** The agent files the start wrote under the session's `.claude/agents`: { name: frontmatter }. */
+/** The agent files the start wrote in the plugin's config folder (claude_config/agents of its kept folder): { name: frontmatter }. */
 async function agentFiles(rig) {
   const log = await rig.engine.folderLog();
   const found = {};
-  for (const path of log.writes.filter((one) => /\/\.claude\/agents\/[^/]+\.md$/.test(one))) {
+  for (const path of log.writes.filter((one) => /\/claude_config\/agents\/[^/]+\.md$/.test(one))) {
     found[path.slice(path.lastIndexOf("/") + 1, -3)] = frontmatterOf((await rig.engine.folderRead(path)).text);
   }
   return found;
@@ -80,7 +80,7 @@ test("ClaudeCodeHostTrim.EachDefinitionNamesItsRolesLifetime", () =>
     assert.equal(wanted("sonnet", "medium")?.tools, "mcp__bvn__echo, mcp__bvn__read_file", "the file worker's agent lists other than its tools");
     assert.equal(wanted("haiku", "low")?.tools, "mcp__bvn__echo");
     for (const [name, one] of Object.entries(files)) assert.equal(one.name, name, "an agent's file is not named for the agent");
-    assert.ok(log.writes.filter((one) => /\/\.claude\/agents\//.test(one)).every((one) => one.startsWith(`${child.folder}/.claude/agents/`)), JSON.stringify(log.writes));
+    assert.deepEqual(log.writes.filter((one) => /\/\.claude\/agents\//.test(one)), [], JSON.stringify(log.writes));
     assert.ok(!log.writes.some((one) => one.endsWith("/agents.json")), JSON.stringify(log.writes));
     assert.equal(rig.children.length, 1, "more than one process carries the agents");
   }));
@@ -113,7 +113,7 @@ test("ClaudeCodeHostTrim.TheEnvironmentHoldsNoCacheVariable", () =>
       assert.ok(facts().env.unset.includes(name), `${name} is not among the facts' variables to unset`);
     }
     const settings = await rig.jsonFile(0, "settings.json");
-    assert.deepEqual(Object.keys(settings), ["hooks"], "the session's settings hold more than the hooks");
+    assert.deepEqual(Object.keys(settings).sort(), ["disableClaudeAiConnectors", "hooks"], "the session's settings hold more than the hooks and the connectors switch");
   }));
 
 // The relay runs on the model its setting names, else the first of the facts' candidate words the account has on, at the setting's effort, else the
