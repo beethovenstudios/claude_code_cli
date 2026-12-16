@@ -123,21 +123,23 @@ test("ClaudeCodeCli.AnApiKeyLoginIsPayAsYouGo", async () => {
 
 // A login opens a console on the CLI's own program with the facts' login arguments, and ends when its window closes.
 test("ClaudeCodeCli.LoginOpensTheCliOwnConsoleWithItsArgs", () =>
-  withPlugin({}, async ({ engine }) => {
+  withPlugin({ edit: (edited) => { edited.status_args = []; } }, async ({ engine }) => {
     const opened = [];
     const windows = [];
     engine.onExit("console", (frame) => {
       if (frame.op === "start") { opened.push({ program: frame.program, args: frame.args }); engine.poke(); return { ok: true }; }
       return new Promise((resolve) => windows.push(resolve));
     });
-    const login = engine.ask("account", "login", { login_id: await engine.mintLogin(), program: "" });
+    // The section is pushed once the plugin has answered its first ask; the Login button is a press on the target the manifest registered.
+    await engine.ask("account", "status", {});
+    await engine.press("login", "login");
     await engine.changed(() => opened.length >= 1 && windows.length >= 1, "the login console never opened");
     assert.equal(opened.length, 1);
     assert.equal(opened[0].program, "/ram/bin/claude", "the login did not open the CLI's own program");
     assert.deepEqual(opened[0].args, ["auth", "login"]);
-    windows[0]({});
-    const answer = (await login).body;
-    assert.equal(answer.code, "login_opened", JSON.stringify(answer));
+    windows[0]({ ended: "exited", code: 0 });
+    // A login that ended is followed by the routes being read again.
+    await engine.awaitRoutesChanged(1);
   }));
 
 // The program is found in the search folders the manifest's process grant names for this platform: the user's own Claude folder, and the folder

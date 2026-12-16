@@ -11,6 +11,10 @@ import assert from "node:assert/strict";
 import { facts, noHost, withClaude } from "./rig.mjs";
 
 const valueAfter = (list, flag) => list[list.indexOf(flag) + 1];
+/** The plugin's own config folder for Claude Code: claude_config under the plugin's kept folder. */
+// The kept root is <local data>/plugin_kept in the product and the run mode's in-memory kept root under test; the host's own
+// cases pin the product's root, so this pattern holds the plugin's subfolder under either.
+const CONFIG_FOLDER = /[\\/](plugin_)?kept[\\/]claude_code_cli[\\/]claude_config[\\/]?$/;
 
 /** The settings file of the child's session holds one hook before each tool call and one after it, on every tool, running @p line. */
 function expectTheHooks(settings, line) {
@@ -41,7 +45,7 @@ test("ClaudeCodeCli.ServedStartArgs", () =>
     { role: "user", content: "reply with the word ready", text: "reply with the word ready", segments: [] }] } }, async (rig, child) => {
     const dir = (await rig.file(0, "settings.json")) === null ? "" : child.argv[child.argv.indexOf("--settings") + 1].replace(/\/settings\.json$/, "");
     assert.deepEqual(child.argv, ["-p", "--verbose", "--output-format", "stream-json", "--settings", `${dir}/settings.json`, "--setting-sources",
-      "local", "--strict-mcp-config", "--no-session-persistence", "--model", "opus", "--effort", "high", "--system-prompt-file", `${dir}/system.md`]);
+      "project,local", "--no-session-persistence", "--model", "opus", "--effort", "high", "--system-prompt-file", `${dir}/system.md`]);
     for (const gone of ["--safe-mode", "--tools", "--disallowedTools", "--bare", "--pure"]) assert.ok(!child.argv.includes(gone), gone);
     // The system prompt rides a file of the session, the prompt rides stdin, and stdin closes: a one-shot call.
     assert.ok((await rig.file(0, "system.md")).includes("be brief"));
@@ -56,8 +60,9 @@ test("ClaudeCodeCli.ServedStartArgs", () =>
     // Colour off, a dumb terminal, the user's instruction files and memory off, no built-in subagents at depth more than one, and the CLI's tool
     // search off: Claude Code 2.1.337 defers a connected server's tools to a search the model must run, so a subagent's definition naming them
     // resolved to nothing and its start was refused ("would be spawned with zero tools").
-    const { BVN_RELAY_SESSION, ...own } = child.env;
+    const { BVN_RELAY_SESSION, CLAUDE_CONFIG_DIR, ...own } = child.env;
     assert.ok(BVN_RELAY_SESSION, "the start sets no relay session");
+    assert.match(CLAUDE_CONFIG_DIR ?? "", CONFIG_FOLDER, "the start does not run Claude Code in its own config folder");
     assert.deepEqual(own, { NO_COLOR: "1", TERM: "dumb", CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
       CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS: "1", CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "1", ENABLE_TOOL_SEARCH: "false" });
   }));

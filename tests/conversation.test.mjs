@@ -54,7 +54,7 @@ test("ClaudeCodeCli.ConversationContextLeadsTheTurnsMessage", () =>
   withClaude({ edit: noHost }, async (rig) => {
     const { modes, sources } = facts();
     assert.equal(modes.conversation.context, "message");
-    assert.ok(sources["modes.conversation.context"].includes("conversation.ndjson"));
+    assert.ok(sources["modes.conversation.context"].includes("extra_context_b.ndjson"));
     const one = rig.call("first", { conversation: "with-context", messages: [msg("user", "first")] });
     const child = await rig.process(0);
     // Nothing in the session's settings asks for the prompt hook.

@@ -65,7 +65,9 @@ test("ClaudeCodeProjectAgents.TheHostsMcpConfigNamesNoBeethovenServer", () =>
     rig.call("THE-WORDS", { ...carriedTurn("cc-low", "haiku", "low", "THE-WORDS"), role: "orchestrator" });
     const child = await rig.process(0);
     const args = child.argv;
-    assert.ok(args.includes("--strict-mcp-config"), "the user's own servers are let in");
+    // Nothing of the user's is in the plugin's own config folder, so the servers the agent files hold inline are the ones that connect.
+    assert.ok(!args.includes("--strict-mcp-config"), "the agents' inline servers are refused");
+    assert.equal(valueAfter(args, "--setting-sources"), "project,local");
     assert.equal(valueAfter(args, "--tools"), "Agent,SendMessage");
     if (args.includes("--mcp-config")) {
       const config = await rig.jsonFile(0, "mcp.json");

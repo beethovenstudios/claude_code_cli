@@ -17,6 +17,7 @@
       "programs": ["claude"],
       "max_live": 1,
       "per": "plugin",
+      "env_folders": { "CLAUDE_CONFIG_DIR": "claude_config" },
       "search_dirs": { "windows": ["%USERPROFILE%\\.claude\\bin", "%LOCALAPPDATA%\\Programs\\Claude"],
                        "posix": ["~/.claude/bin"] }
     },

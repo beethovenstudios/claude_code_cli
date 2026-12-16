@@ -161,21 +161,20 @@ test("ClaudeCodeCli.ItsTableIsItsOwnModelsOnRoutes", () =>
 test("ClaudeCodeCli.ItsAccountOffersLoginAndInstallAndNoRefresh", () =>
   withPlugin({ edit: (edited) => { edited.status_args = []; edited.list_models_args = []; } }, async ({ engine }) => {
     const status = (await engine.ask("account", "status", {})).body;
-    assert.equal(status.login, true, "the account offers no login");
-    assert.equal(status.install, true, "the account offers no install");
+    // The login and the install are the targets the manifest registers (the section draws a button for each); the status ask names no such field.
+    assert.ok(manifest().targets.login, "the account offers no login");
+    assert.ok(manifest().targets.install, "the account offers no install");
     assert.equal(status.refresh, false, "the account offers a refresh, which Claude Code has no model-list command for");
     assert.equal(status.display_name, `web_${ID}__display_name`);
-    assert.equal(status.notice[0].key, `web_${ID}__notice`);
-    const question = (await engine.ask("account", "install_argv", {})).body;
-    assert.ok(Array.isArray(question.argv) && question.argv.length > 0, "the plugin gave no install command");
     {
-      // The install command the account's install ask shows is the old engine's: on Windows the system PowerShell, no profile, its execution
+      // The install command the manifest registers is the old engine's: on Windows the system PowerShell, no profile, its execution
       // policy bypassed, and the vendor's installer script piped to its expression evaluator; on any other system the shell running the vendor's
       // installer script through bash.
       const want = process.platform === "win32"
         ? ["C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "irm https://claude.ai/install.ps1 | iex"]
         : ["/bin/sh", "-c", "curl -fsSL https://claude.ai/install.sh | bash"];
-      assert.deepEqual(question.argv, want);
+      const target = manifest().targets.install[process.platform === "win32" ? "windows" : "posix"];
+      assert.deepEqual([target.program, ...target.args], want);
     }
     {
       // The facts declare that a notice exists; its words are a key of the plugin's own packs, in every language the packs hold.
@@ -210,10 +209,13 @@ test("ClaudeCodeCli.ItsAccountOffersLoginAndInstallAndNoRefresh", () =>
       assert.ok(all.sources.recorded_version, "claude_code_cli gives no source for recorded_version");
     }
     {
-      // The update command is exactly the vendor's entry, carries no major-version switch, channel or version, and has its source sentence.
+      // The update command is exactly the vendor's entry (the manifest's registered update target), carries no major-version
+      // switch, channel or version, and the facts keep its source sentence.
       const all = facts();
-      assert.deepEqual(all.update_args, UPDATE_ARGS);
-      for (const argument of all.update_args) {
+      const update = manifest().targets.update;
+      assert.equal(update.act, "update");
+      assert.deepEqual(update.args, UPDATE_ARGS);
+      for (const argument of update.args) {
         assert.notEqual(argument, "--major");
         assert.notEqual(argument, "--version");
         assert.ok(!argument.includes("channel"), argument);
