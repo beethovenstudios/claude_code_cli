@@ -336,13 +336,13 @@ export const messagesWritten = (child) => child.lines().filter((line) => line &&
 export const controlsWritten = (child, subtype) => child.lines().filter((line) => line && typeof line === "object" && line.type === "control_request" && line.request?.subtype === subtype);
 
 /**
- * The definitions the host process was started with, read from the agent files of the plugin's config folder (claude_config/agents of its kept folder): { "<name>": {model, effort?, tools, description,
+ * The definitions the host process was started with, read from the agent files of the plugin's config folder (claude_config/agents of its kept folder, in the engine's own folder there): { "<name>": {model, effort?, tools, description,
  * prompt, cacheTtl} }, each under the name the CLI uses for it (the start line and the start's answer name it so).
  */
 export async function definitionsOf(rig) {
   const log = await rig.engine.folderLog();
   const out = {};
-  for (const path of log.writes.filter((one) => /\/claude_config\/agents\/[^/]+\.md$/.test(one))) {
+  for (const path of log.writes.filter((one) => /\/claude_config\/agents\/(?:[^/]+\/)?[^/]+\.md$/.test(one))) {
     const text = (await rig.engine.folderRead(path)).text;
     const end = text.indexOf("\n---", 3);
     const one = { prompt: text.slice(end + 4).trim(), cacheTtl: "", text };

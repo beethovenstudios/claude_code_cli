@@ -47,7 +47,7 @@ function frontmatterOf(text) {
 async function agentFiles(rig) {
   const log = await rig.engine.folderLog();
   const found = {};
-  for (const path of log.writes.filter((one) => /\/claude_config\/agents\/[^/]+\.md$/.test(one))) {
+  for (const path of log.writes.filter((one) => /\/claude_config\/agents\/(?:[^/]+\/)?[^/]+\.md$/.test(one))) {
     found[path.slice(path.lastIndexOf("/") + 1, -3)] = frontmatterOf((await rig.engine.folderRead(path)).text);
   }
   return found;

@@ -64,7 +64,8 @@ test("ClaudeCodeCli.ServedStartArgs", () =>
     assert.ok(BVN_RELAY_SESSION, "the start sets no relay session");
     assert.match(CLAUDE_CONFIG_DIR ?? "", CONFIG_FOLDER, "the start does not run Claude Code in its own config folder");
     assert.deepEqual(own, { NO_COLOR: "1", TERM: "dumb", CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
-      CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS: "1", CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "1", ENABLE_TOOL_SEARCH: "false", ENABLE_CLAUDEAI_MCP_SERVERS: "false" });
+      CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS: "1", CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "1", ENABLE_TOOL_SEARCH: "false", ENABLE_CLAUDEAI_MCP_SERVERS: "false",
+      CLAUDE_CODE_DISABLE_ADVISOR_TOOL: "1" });
   }));
 
 const system = (text) => ({ role: "system", content: text, text, segments: [] });

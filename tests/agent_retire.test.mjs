@@ -18,7 +18,7 @@ const role = (name, model, effort, tools, seconds) => ({ role: name, route: mode
 const THREE = { routes: [role("coordinator", "sonnet", "high", ["echo"], 3600), role("orchestrator", "haiku", "low", ["echo"], 3600), role("file_worker", "sonnet", "medium", ["echo", "read_file"], 300)] };
 const ONE = { routes: [role("orchestrator", "haiku", "low", ["echo"], 3600)] };
 
-const AGENT_PATH = /\/claude_config\/agents\/[^/]+\.md$/;
+const AGENT_PATH = /\/claude_config\/agents\/(?:[^/]+\/)?[^/]+\.md$/;
 
 /** The agent files written so far, in order: [path]. */
 async function written(rig) {
