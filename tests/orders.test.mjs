@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { runVendor, withPlugin } from "./harness.mjs";
+import { facts, runVendor, withPlugin } from "./harness.mjs";
 
 const MOD_RUNS = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "mod");
 
@@ -126,4 +126,20 @@ test("ClaudeCodeOrders.ReplayOneSubagentEndedAlone", async () => {
   assert.ok(events.some((one) => one.name === "reply_delta" && one.caller === other), "the other subagent gave no words");
   assert.ok(!events.some((one) => one.name === "subagent_failed" && one.caller === other), "the other subagent was ended with it");
   assertNothingSpentOrSaidByTheMainConversation(events);
+});
+
+// The last good version is started by its path with the updater switched off for that one process: the host sets only the names the
+// facts list.
+test("ClaudeCodeOrders.TheUpdaterCanBeSwitchedOffForOneProcess", async () => {
+  const names = facts().env.set_names;
+  assert.ok(names.includes("DISABLE_AUTOUPDATER"), `the facts list no such name: ${names}`);
+  const plan = await answered(`v.cliStart(${JSON.stringify(START)})`);
+  assert.equal(plan.env_set.DISABLE_AUTOUPDATER, undefined, "an ordinary start switches the person's updater off");
+});
+
+// The version the program says of itself is the one that runs, whatever was installed since it was last asked.
+test("ClaudeCodeOrders.TheInitLineSaysTheProgramsVersion", async () => {
+  const line = JSON.stringify({ type: "system", subtype: "init", model: "haiku", tools: [], mcp_servers: [], claude_code_version: "2.1.357" });
+  const read = await answered(`v.cliLine({ line: ${JSON.stringify(line)}, state: { mode: "mcp" } })`);
+  assert.equal(read.events.find((one) => one.name === "init")?.version, "2.1.357", JSON.stringify(read.events));
 });

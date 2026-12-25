@@ -100,6 +100,13 @@ export async function withClaude(options, body) {
   });
   const children = [];
   engine.onExit("spawn", (child) => {
+    // The version command asked before a first start, where nothing has said the version: answered here, and no process of the cases'.
+    if (child.argv.includes("--version")) {
+      child.line("2.1.357 (Claude Code)");
+      child.exit(0);
+      engine.poke();
+      return;
+    }
     children.push(child);
     engine.poke();
     // A process given the plugin's mod is written nothing before the mod says it is loaded.
