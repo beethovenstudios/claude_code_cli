@@ -7,6 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+import { runVendor, withPlugin } from "./harness.mjs";
 import { allowedWith, decisionOf, facts, findHook, recordedJson, reasonOf, refusedWith, throughHandler, updatedOf, withText } from "./rig.mjs";
 
 const pathOf = (input) => input.tool_input.file_path;
@@ -378,3 +379,18 @@ test("ClaudeCodeCli.TheDecisionsBecomeTheHooksAnswers", () =>
     assert.equal(decisionOf(answered), "deny");
     assert.equal(reasonOf(answered), "[serve.answer]\nTHE PAGE SAYS HELLO");
   }));
+
+// ---- a tool of Beethoven's own that names an agent ---------------------------------------------------------------------------------
+
+test("a call of Beethoven's own that names an agent keeps every argument; a start and a continue are still written in the CLI's words", async () => {
+  const asked = { agent: "visualize", question: "Draw the kitchen window with its curtains.", own_idea: true };
+  const passed = { agent: "job-43/coordinator", message: "use the blue one" };
+  const start = { agent: "writer", prompt: "T-1", description: "chat", background: true };
+  const goOn = { resume: "AGENT-01", prompt: "T-2", description: "chat", background: true };
+  const read = await withPlugin({}, ({ engine }) => runVendor(engine, `const input = (args) => JSON.parse(v.cliHookReply({ state: {}, decision: { allow: true, args } }).stdout).hookSpecificOutput.updatedInput;
+globalThis.bvnCase = JSON.stringify(${JSON.stringify([asked, passed, start, goOn])}.map(input));`));
+  assert.deepEqual(read[0], asked);
+  assert.deepEqual(read[1], passed);
+  assert.deepEqual(read[2], { subagent_type: "writer", prompt: "T-1", description: "chat", run_in_background: true });
+  assert.deepEqual(read[3], { to: "AGENT-01", message: "T-2", summary: "chat" });
+});
