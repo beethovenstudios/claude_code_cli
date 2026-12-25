@@ -13,7 +13,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { agentOf, bringUpHost, carriedTurn, decisionOf, messagesWritten, startOf, updatedOf, withHost } from "./rig.mjs";
+import {
+  agentOf, bringUpHost, carriedTurn, decisionOf, messagesWritten, startOf, withHost,
+} from "./rig.mjs";
 import { facts } from "./harness.mjs";
 
 const PLUGIN = "claude_code_cli";
@@ -102,7 +104,7 @@ test("ClaudeCodeProjectAgents.EachRoleIsAProjectAgentFileWithItsOwnServer", () =
     assert.ok(Object.keys(files).length >= 3, JSON.stringify(Object.keys(files)));
   }));
 
-// An agent is named for itself, with no plugin in front: the line that asks the host for a subagent, the file and the start's answer all name it alike,
+// An agent is named for itself, with no plugin in front: the order for its start and the file name it alike,
 // and the facts say where an agent file sits and which member holds its server, citing the documentation.
 test("ClaudeCodeProjectAgents.AnAgentIsNamedWithNoNamespace", () =>
   withHost({ second: "sonnet", roleRoutes: ROLES }, async (rig) => {
@@ -117,8 +119,7 @@ test("ClaudeCodeProjectAgents.AnAgentIsNamedWithNoNamespace", () =>
     assert.ok(Object.keys(files).includes(named), `no project agent file is named ${named}: ${JSON.stringify(Object.keys(files))}`);
     const printed = await startOf(rig, child, "TOOL-USE-61", asked);
     assert.equal(decisionOf(printed), "allow", JSON.stringify(printed));
-    assert.equal(updatedOf(printed).subagent_type, named);
-    assert.equal(updatedOf(printed).model, "sonnet");
+    assert.equal(files[named].members.model, "sonnet");
 
     const host = facts().process.host;
     assert.ok(!host.agent_namespace, `the facts still name a plugin folder: ${host.agent_namespace}`);

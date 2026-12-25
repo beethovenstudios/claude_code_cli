@@ -99,7 +99,16 @@ export async function withClaude(options, body) {
     }
   });
   const children = [];
-  engine.onExit("spawn", (child) => { children.push(child); engine.poke(); });
+  engine.onExit("spawn", (child) => {
+    children.push(child);
+    engine.poke();
+    // A process given the plugin's mod is written nothing before the mod says it is loaded.
+    if (child.argv.includes("--plugin-dir") && options.silentMod !== true) {
+      engine.hook(`run-key-${children.length}`, '{"mod":1}', "mod_ready").catch(() => {
+        // expected: a case that stops its engine at once leaves the mod's word unanswered.
+      });
+    }
+  });
   const tokens = new Map();
   for (const name of options.agents ?? ["x", "y"]) tokens.set(name, (await engine.agent(name)).token);
   const posts = [];
@@ -270,23 +279,35 @@ export const CARRIED_PROMPT = "Call the tool mcp__bvn__echo with text CC1-SUB-EC
 export const COORDINATOR_AGENT = "AGENT-LEAD";
 export const COORDINATOR_START = "TOOL-USE-LEAD";
 
-/** The subagent a host's request line asks for, or "" when the line is not such a request. */
-export function agentOf(line) {
-  const at = line.indexOf("Start the subagent ");
-  const end = line.indexOf(" with the prompt ");
-  if (at < 0 || end < 0 || end <= at + "Start the subagent ".length) return "";
-  return line.slice(at + "Start the subagent ".length, end);
+/** What every order's line begins with. */
+const ORDER = "bvn-order:";
+
+/** The order a message written to the host is, or {} when it is none. */
+export const orderOf = (content) => (typeof content === "string" && content.startsWith(ORDER) ? JSON.parse(content.slice(ORDER.length)) : {});
+/** The definition a start order names, or "" when the message is no start. */
+export const agentOf = (content) => orderOf(content).agent ?? "";
+
+/** The order each start or continue the cases made is for, by the call's tool use id. */
+const orderByUse = new Map();
+
+/** The CLI's subagent tools as the order @p content makes them: the tool's name and its input. */
+export function toolOfOrder(content, use) {
+  const order = orderOf(content);
+  orderByUse.set(use, order);
+  return order.do === "continue"
+    ? { name: "SendMessage", input: { to: order.id, message: order.text } }
+    : { name: "Agent", input: { subagent_type: order.agent, prompt: order.text, description: order.title } };
 }
-/** The ticket of a host's request line: the text after "with the prompt " up to the full stop that ends the line. */
-export function ticketOf(line) {
-  const at = line.indexOf("with the prompt ");
-  if (at < 0) return "";
-  const from = at + "with the prompt ".length;
-  const end = line.lastIndexOf(".");
-  return line.slice(from, end < 0 || end <= from ? undefined : end);
+
+/** The line that answers the order of the call @p use: the mod's outcome, for the subagent @p task. */
+export function outcomeLine(use, task) {
+  const order = orderByUse.get(use);
+  const outcome = order.do === "start" ? { n: order.n, id: task } : { n: order.n };
+  return { type: "system", subtype: "informational", prompt_submit_outcome: { kind: "dropped_by_hook", reason: "bvn-outcome:" + JSON.stringify(outcome) } };
 }
-/** The first run of 32 hexadecimal digits in @p line (a ticket the library minted), or "". */
-export const mintedTicketOf = (line) => (/[0-9a-fA-F]{32}/.exec(line) ?? [""])[0];
+
+/** The result of a line written to the host: its own conversation was asked nothing and spent nothing. */
+export const hostResult = () => resultLine("", 0, 0);
 
 /** The init line of a session. */
 export const initLine = (model, tools, server = "bvn") => ({ type: "system", subtype: "init", model, tools, mcp_servers: server ? [{ name: server, status: "connected" }] : [] });
@@ -298,7 +319,8 @@ export function toolUseLine(id, name, input, agent = "") {
 }
 /** An assistant text line of a subagent. */
 export const subagentSays = (agent, model, text) => ({ type: "assistant", agent_id: agent, message: { model, role: "assistant", content: [{ type: "text", text }] } });
-export const taskStarted = (task, use) => ({ type: "system", subtype: "task_started", task_id: task, tool_use_id: use, is_backgrounded: true });
+export const taskStarted = (task, use) => ({ type: "system", subtype: "task_started", task_id: task, tool_use_id: use, is_backgrounded: true,
+  description: orderByUse.get(use)?.title ?? "" });
 export const taskDone = (task, use) => ({ type: "system", subtype: "task_notification", task_id: task, tool_use_id: use, status: "completed" });
 
 /** The user messages written to @p child, their texts in order. */
@@ -342,34 +364,34 @@ export async function hookAfterLine(rig, child, line, input) {
   await rig.settle();
   return rig.hook(0, input);
 }
-/** Starts the subagent the host line @p asked names: prints the start, sends its hook and answers the hook's printed answer. */
-export function startOf(rig, child, use, asked, description = "d") {
-  const input = { subagent_type: agentOf(asked), prompt: ticketOf(asked), description };
-  return hookAfterLine(rig, child, toolUseLine(use, "Agent", input), { hook_event_name: "PreToolUse", tool_name: "Agent", tool_use_id: use, tool_input: input });
+/** Starts or continues the subagent the order @p asked names: prints the call, sends its hook and answers the hook's printed answer. */
+export function startOf(rig, child, use, asked) {
+  const { name, input } = toolOfOrder(asked, use);
+  return hookAfterLine(rig, child, toolUseLine(use, name, input), { hook_event_name: "PreToolUse", tool_name: name, tool_use_id: use, tool_input: input });
 }
 
 /**
- * Starts the host with a coordinator agent's first turn on haiku and plays the CLI: its init, its start of the coordinator agent's subagent by
- * the ticket of the one line the library wrote, the start's acknowledgement, and the end of the host's turn. With @p endTheTurn the subagent
- * answers "begun" and ends first, so the coordinator agent's turn is over; without it the subagent is still working. Answers { child, turn }.
+ * Starts the host with a coordinator agent's first turn on haiku and plays the CLI: its init, the start of the coordinator agent's subagent
+ * the one order the library wrote asks for, the order's outcome and the line's result. With @p endTheTurn the subagent answers "begun" and
+ * ends, so the coordinator agent's turn is over; without it the subagent is still working. Answers { child, turn }.
  */
 export async function bringUpHost(rig, endTheTurn = true) {
   const turn = rig.call("begin the day", { route: "cc-low", route_key: "cc-low_key", model: "haiku", effort: "low", conversation: "host-coordinator" });
   const child = await rig.process(0);
   await child.awaitLines(1);
   const asked = messagesWritten(child)[0];
-  assert.ok(agentOf(asked) !== "" && ticketOf(asked) !== "", `the host's first line does not ask for the coordinator agent's subagent: ${asked}`);
+  assert.ok(agentOf(asked) !== "", `the host's first line is no start of the coordinator agent's subagent: ${asked}`);
   child.line(JSON.stringify(initLine("claude-haiku-5-5", hostTools())));
   const decided = await startOf(rig, child, COORDINATOR_START, asked);
   assert.equal(decisionOf(decided), "allow", `the start of the coordinator agent's subagent was not admitted: ${JSON.stringify(decided)}`);
   child.line(JSON.stringify(taskStarted(COORDINATOR_AGENT, COORDINATOR_START)));
-  child.line(JSON.stringify(toolResultLine(COORDINATOR_START, "Async agent launched successfully.")));
+  child.line(JSON.stringify(outcomeLine(COORDINATOR_START, COORDINATOR_AGENT)));
+  child.line(JSON.stringify(hostResult()));
   if (endTheTurn) {
     child.line(JSON.stringify(subagentSays(COORDINATOR_AGENT, "claude-haiku-5-5", "begun")));
     child.line(JSON.stringify(taskDone(COORDINATOR_AGENT, COORDINATOR_START)));
+    await turn;
   }
-  child.line(JSON.stringify(resultLine("started")));
-  if (endTheTurn) await turn;
   await rig.settle();
   return { child, turn };
 }
@@ -384,118 +406,4 @@ export async function withHost(options, body) {
     }
     await body(rig);
   });
-}
-
-/**
- * Plays a recorded run of Claude Code's one process to the child the library started. The recording is two files: the process capture (the CLI's
- * own lines and, as "dir":"in" steps, the lines its driver wrote to it) and, when the run had hooks, its hooks file (each hook input with the
- * answer the run's gate gave). The names a capture gives to its subagent definitions and the tickets of its start lines are the capture's own; the
- * library names its own, and the pair is learned from the driver's start line and the library's, then written into every later line and hook input.
- */
-export class ClaudeReplay {
-  constructor(stem) {
-    this.steps = recordedJson(`${stem}.ndjson`).filter((line) => line.dir !== "note" && line.dir !== "end");
-    let hooks = [];
-    try { hooks = recordedJson(`${stem}_hooks.ndjson`); } catch { hooks = []; }
-    this.hooks = hooks;
-    this.sent = hooks.map(() => false);
-    this.played = [];
-    this.words = new Map();
-    this.next = 0;
-    this.written = 0;
-    this.why = "";
-  }
-  /** The text with every captured name and ticket written as the library's. */
-  said(value) {
-    let text = JSON.stringify(value);
-    for (const [captured, library] of this.words) if (captured !== "") text = text.split(captured).join(library);
-    return JSON.parse(text);
-  }
-  mapName(captured, library) { if (captured) this.words.set(captured, library); }
-  inputNext() { return this.next < this.steps.length && this.steps[this.next].dir === "in"; }
-  skipWritten(count) { this.written += count; }
-  /** Leaves out every step and recorded hook that names one of @p names (a result stays: it ends the turn of the request that is kept). */
-  dropNaming(names) {
-    const naming = (value) => value.type !== "result" && names.some((word) => JSON.stringify(value).includes(word));
-    this.steps = this.steps.filter((step) => !naming(step));
-    this.hooks = this.hooks.filter((hook) => !naming(hook));
-    this.sent = this.hooks.map(() => false);
-  }
-  /** Gives the results of the capture the running totals of cost @p totals, in order (the capture's own were scrubbed). */
-  priceResults(totals) {
-    let at = 0;
-    for (const step of this.steps) if (step.type === "result" && at < totals.length) step.total_cost_usd = totals[at++];
-  }
-  /** Prints the CLI's lines from here to the next line of the driver's (or the end), sending the recorded hooks at their moments. */
-  async playUntilInput(rig, child) {
-    while (this.next < this.steps.length && !this.inputNext()) {
-      const line = this.said(this.steps[this.next]);
-      child.line(JSON.stringify(line));
-      this.next += 1;
-      await rig.settle();
-      await this.sendDueHooks(rig, line);
-    }
-  }
-  /** Holds the library's next line to the driver's next line, learning the names; consumes the step. */
-  async takeInput(child) {
-    assert.ok(this.inputNext(), "the capture has no line of the driver's here");
-    await child.awaitLines(this.written + 1);
-    const wrote = child.lines()[this.written];
-    const expected = this.steps[this.next].line;
-    this.written += 1;
-    this.next += 1;
-    assert.ok(wrote && wrote.type === expected.type, `the library wrote ${JSON.stringify(wrote)}, not a line of the type ${expected.type}`);
-    if (expected.type === "control_request") {
-      assert.equal(wrote.request?.subtype, expected.request?.subtype);
-      assert.equal(wrote.request?.model, expected.request?.model);
-      return;
-    }
-    const saidText = expected.message?.content ?? "";
-    const wroteText = wrote.message?.content ?? "";
-    const capturedAgent = agentOf(saidText);
-    if (capturedAgent !== "") {
-      assert.ok(agentOf(wroteText) !== "" && ticketOf(wroteText) !== "", `the library wrote ${wroteText}, not a request to start a subagent`);
-      this.words.set(capturedAgent, agentOf(wroteText));
-      if (ticketOf(saidText) !== "") this.words.set(ticketOf(saidText), ticketOf(wroteText));
-    } else if (ticketOf(wroteText) !== "") {
-      // A line of the driver's that is not a start is answered by a start of the library's: the ticket the capture named is the one it gave.
-      const found = /T-[0-9a-z]{8}/.exec(saidText);
-      if (found) this.words.set(found[0], ticketOf(wroteText));
-    }
-  }
-  /** Plays the whole capture, taking each of the driver's lines as the library writes it. */
-  async play(rig, child) {
-    while (this.next < this.steps.length) {
-      await this.playUntilInput(rig, child);
-      if (this.inputNext()) await this.takeInput(child);
-    }
-  }
-  /** Sends the recorded hooks the CLI's line makes due: a tool call shown by an assistant line brings its hook before the tool, and the line that
-   *  answers a call brings the hook after it. Only a start of a subagent and a call of an MCP server are sent. */
-  async sendDueHooks(rig, line) {
-    for (const [event, use] of callsShown(line)) {
-      for (let at = 0; at < this.hooks.length; at += 1) {
-        const input = this.said(this.hooks[at].input);
-        if (this.sent[at] || input.hook_event_name !== event || input.tool_use_id !== use) continue;
-        if (input.tool_name !== "Agent" && !input.tool_name.startsWith("mcp__")) continue;
-        this.sent[at] = true;
-        const before = rig.state.serves.length;
-        const answer = await rig.hook(0, input);
-        this.played.push({ entry: this.said(this.hooks[at]), answer, served: rig.state.serves.length > before ? rig.state.serves[before] : undefined });
-        break;
-      }
-    }
-  }
-}
-
-/** The hook played for the Agent start of the capture is answered as the run's gate answered it: allowed, onto the definition and prompt the start
- *  was given, in the background as recorded, and on the definition's model. */
-export function expectStartAnswer(played, carriedPrompt) {
-  const recordedUpdate = updatedOf(played.entry.answer);
-  const updated = updatedOf(played.answer);
-  assert.equal(decisionOf(played.answer), "allow", JSON.stringify(played.answer));
-  assert.equal(updated.subagent_type, recordedUpdate.subagent_type, JSON.stringify(played.answer));
-  assert.equal(updated.model, recordedUpdate.model, JSON.stringify(played.answer));
-  assert.equal(updated.run_in_background, facts().process.host.background, JSON.stringify(played.answer));
-  assert.ok((updated.prompt ?? "").endsWith(carriedPrompt), JSON.stringify(played.answer));
 }

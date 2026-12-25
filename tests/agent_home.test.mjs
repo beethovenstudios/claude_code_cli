@@ -28,7 +28,7 @@ function hostRequest() {
       { name: "bvn_a", description: "chat", model: "haiku", effort: "low", prompt: "Answer.", tools: ["echo"], server: "bvn", cache_ttl: "5m" },
       { name: "bvn_b", description: "worker", model: "sonnet", effort: "high", prompt: "Work.", tools: ["echo", "read_file"], server: "bvn", cache_ttl: "1h" },
     ],
-    subagent_served: [], start_models: ["haiku", "sonnet"],
+    subagent_served: [],
   };
 }
 

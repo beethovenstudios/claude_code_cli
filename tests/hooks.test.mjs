@@ -174,7 +174,7 @@ test("ClaudeCodeCli.ServedHookAnswers", () =>
         denied += 1;
         assert.match(String(tool.tell), /^serve\.[a-z_]+$/, `${name} names the tell '${tool.tell}'`);
       }
-      // SendMessage is not refused: it is the host's continue of a subagent it started (process.host.continue_tool).
+      // SendMessage is not refused: it is the send by which a subagent is continued (process.host.continues).
       assert.equal(denied, 16);
       assert.notEqual(tools.SendMessage.form, "deny", "the host cannot continue a subagent it started");
       assert.equal(tools.NotebookEdit.tell, "serve.no_interactive");
@@ -182,9 +182,9 @@ test("ClaudeCodeCli.ServedHookAnswers", () =>
       assert.equal(tools.TaskStop.tell, "serve.no_background");
     }
     {
-      // The host names the tool that continues a subagent it started, as the recording of a continue shows it.
+      // The host continues a subagent it started, as the recording of a continue shows it.
       const all = facts();
-      assert.equal(all.process.host.continue_tool, "SendMessage");
+      assert.equal(all.process.host.continues, true);
       assert.ok(!("no_conversation" in all), "the facts say the CLI cannot keep a conversation");
     }
     {
@@ -382,15 +382,11 @@ test("ClaudeCodeCli.TheDecisionsBecomeTheHooksAnswers", () =>
 
 // ---- a tool of Beethoven's own that names an agent ---------------------------------------------------------------------------------
 
-test("a call of Beethoven's own that names an agent keeps every argument; a start and a continue are still written in the CLI's words", async () => {
+test("a call of Beethoven's own that names an agent keeps every argument", async () => {
   const asked = { agent: "visualize", question: "Draw the kitchen window with its curtains.", own_idea: true };
   const passed = { agent: "job-43/coordinator", message: "use the blue one" };
-  const start = { agent: "writer", prompt: "T-1", description: "chat", background: true };
-  const goOn = { resume: "AGENT-01", prompt: "T-2", description: "chat", background: true };
   const read = await withPlugin({}, ({ engine }) => runVendor(engine, `const input = (args) => JSON.parse(v.cliHookReply({ state: {}, decision: { allow: true, args } }).stdout).hookSpecificOutput.updatedInput;
-globalThis.bvnCase = JSON.stringify(${JSON.stringify([asked, passed, start, goOn])}.map(input));`));
+globalThis.bvnCase = JSON.stringify(${JSON.stringify([asked, passed])}.map(input));`));
   assert.deepEqual(read[0], asked);
   assert.deepEqual(read[1], passed);
-  assert.deepEqual(read[2], { subagent_type: "writer", prompt: "T-1", description: "chat", run_in_background: true });
-  assert.deepEqual(read[3], { to: "AGENT-01", message: "T-2", summary: "chat" });
 });

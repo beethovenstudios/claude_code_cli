@@ -9,7 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  bringUpHost, carriedTurn, decisionOf, messagesWritten, recordedLines, resultLine, runText, startOf, taskDone, taskStarted, toolResultLine, withHost,
+  bringUpHost, carriedTurn, decisionOf, hostResult, messagesWritten, outcomeLine, recordedLines, runText, startOf, taskDone, taskStarted, withHost,
 } from "./rig.mjs";
 
 const line = (child, object) => child.line(JSON.stringify(object));
@@ -36,10 +36,10 @@ test("ClaudeCodeCarriedUsage.ASubagentsFiguresReachTheCallsAnswer", () =>
     const started = await startOf(rig, child, "TOOL-USE-91", messagesWritten(child).at(-1));
     assert.equal(decisionOf(started), "allow", JSON.stringify(started));
     line(child, taskStarted("AGENT-91", "TOOL-USE-91"));
-    line(child, toolResultLine("TOOL-USE-91", "Async agent launched successfully."));
+    line(child, outcomeLine("TOOL-USE-91", "AGENT-91"));
     line(child, subagentCall("AGENT-91", "claude-sonnet-5-5", "msg_u91", "The answer.", { fresh: 2, read: 25917, wrote: 6254, out: 139 }));
     line(child, taskDone("AGENT-91", "TOOL-USE-91"));
-    line(child, resultLine("relayed"));
+    line(child, hostResult());
     const body = (await one).body;
     assert.equal(body.error, "", body.error);
     assert.equal(body.prompt_tokens, 2 + 25917 + 6254, "the input the subagent was charged for never reached the answer");
@@ -57,12 +57,12 @@ test("ClaudeCodeCarriedUsage.ASubagentsTwoCallsAreSummedOnceEach", () =>
     const started = await startOf(rig, child, "TOOL-USE-92", messagesWritten(child).at(-1));
     assert.equal(decisionOf(started), "allow", JSON.stringify(started));
     line(child, taskStarted("AGENT-92", "TOOL-USE-92"));
-    line(child, toolResultLine("TOOL-USE-92", "Async agent launched successfully."));
+    line(child, outcomeLine("TOOL-USE-92", "AGENT-92"));
     line(child, subagentCall("AGENT-92", "claude-sonnet-5-5", "msg_a", "First.", { fresh: 3, read: 100, wrote: 50, out: 10 }));
     line(child, subagentCall("AGENT-92", "claude-sonnet-5-5", "msg_a", "First again, a second block of the same message.", { fresh: 3, read: 100, wrote: 50, out: 10 }));
     line(child, subagentCall("AGENT-92", "claude-sonnet-5-5", "msg_b", "Second.", { fresh: 4, read: 200, wrote: 20, out: 30 }));
     line(child, taskDone("AGENT-92", "TOOL-USE-92"));
-    line(child, resultLine("relayed"));
+    line(child, hostResult());
     const body = (await one).body;
     assert.equal(body.prompt_tokens, (3 + 100 + 50) + (4 + 200 + 20));
     assert.equal(body.cached_tokens, 100 + 200);

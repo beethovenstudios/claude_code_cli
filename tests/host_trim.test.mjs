@@ -1,6 +1,6 @@
 // Claude Code's host trimmed to one process: each carried agent is a user-level agent file in the plugin's config folder, naming its role's
-// cache lifetime, and the host is given no JSON list of agents and no plugin folder; the environment and the settings name no cache lifetime; the relay
-// runs on the model and effort the settings (or the cheapest one on) say; a carried turn's figures are read once from the subagent's own lines.
+// cache lifetime, and the host is given no JSON list of agents and no plugin folder; the environment and the settings name no cache lifetime; the host
+// runs on the facts' model with no effort; a carried turn's figures are read once from the subagent's own lines.
 // SPDX-License-Identifier: Apache-2.0
 //
 // Each case loads the plugin with the engine's fact `engine.role_routes` answered at load (one flat array of {role, route, model, provider, effort,
@@ -11,7 +11,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  agentOf, bringUpHost, carriedTurn, claudeRoutes, decisionOf, messagesWritten, resultLine, startOf, taskDone, taskStarted, updatedOf, withHost,
+  agentOf, bringUpHost, carriedTurn, decisionOf, hostResult, messagesWritten, outcomeLine, startOf, taskDone, taskStarted, withHost,
 } from "./rig.mjs";
 import { facts } from "./harness.mjs";
 
@@ -27,14 +27,6 @@ const ROLES = { routes: [
   role("orchestrator", "haiku", "low", ["echo"], 3600),
   role("file_worker", "sonnet", "medium", ["echo", "read_file"], 300),
 ] };
-
-/** The facts with the relay's candidate words and the models the account offers edited by @p models (id: on). */
-const relayFacts = (models = {}) => (edited) => {
-  edited.process.host.relay_models = ["haiku", "sonnet", "opus"];
-  for (const one of edited.models) if (one.id in models) one.on = models[one.id];
-};
-
-const valueAfter = (list, flag) => list[list.indexOf(flag) + 1];
 
 /** The frontmatter of an agent file: its top-level members as text, and the lifetime of its nested `experimental`. */
 function frontmatterOf(text) {
@@ -62,14 +54,14 @@ async function agentFiles(rig) {
 }
 
 // Every carried agent is a project agent file under the session's own folder, with the lifetime of its role (an hour for the leads, five
-// minutes for a file worker); the host starts with no `--plugin-dir` and no `--agents`; nothing is written to the project's `.claude` or the home
+// minutes for a file worker); the host's only `--plugin-dir` is the mod's and it has no `--agents`; nothing is written to the project's `.claude` or the home
 // (every agent file is under the start's own working folder, a folder Beethoven made); one process carries all of them.
 test("ClaudeCodeHostTrim.EachDefinitionNamesItsRolesLifetime", () =>
   withHost({ second: "sonnet", roleRoutes: ROLES }, async (rig) => {
     rig.call("THE-WORDS", { ...carriedTurn("cc-low", "haiku", "low", "THE-WORDS"), role: "orchestrator" });
     const child = await rig.process(0);
     const args = child.argv;
-    assert.ok(!args.includes("--plugin-dir"), "the host was given a plugin folder, whose agents ignore the servers they name");
+    assert.ok(args[args.indexOf("--plugin-dir") + 1].endsWith("/mod"), "the host was given another plugin folder than the mod's, whose agents would ignore the servers they name");
     assert.ok(!args.includes("--agents"), "the host was given its agents as JSON, which drops each one's lifetime");
     const log = await rig.engine.folderLog();
     const files = await agentFiles(rig);
@@ -85,8 +77,7 @@ test("ClaudeCodeHostTrim.EachDefinitionNamesItsRolesLifetime", () =>
     assert.equal(rig.children.length, 1, "more than one process carries the agents");
   }));
 
-// A project agent is named for itself: the line that asks the host for a subagent names `<agent>`, the agent is a file of that name, and the start's
-// answer names the same.
+// A project agent is named for itself: the order for a start names `<agent>`, the agent is a file of that name, and the start of it is allowed.
 test("ClaudeCodeHostTrim.AnAgentIsNamedForItself", () =>
   withHost({ second: "sonnet", roleRoutes: ROLES }, async (rig) => {
     const { child } = await bringUpHost(rig);
@@ -98,8 +89,7 @@ test("ClaudeCodeHostTrim.AnAgentIsNamedForItself", () =>
     assert.ok(Object.keys(await agentFiles(rig)).includes(named), `no agent file is named ${named}`);
     const printed = await startOf(rig, child, "TOOL-USE-61", asked);
     assert.equal(decisionOf(printed), "allow", JSON.stringify(printed));
-    assert.equal(updatedOf(printed).subagent_type, named);
-    assert.equal(updatedOf(printed).model, "sonnet");
+    assert.equal((await agentFiles(rig))[named].model, "sonnet");
   }));
 
 // The start names no cache variable and the settings no cache setting: a person's own variables are unset, so each agent's own lifetime decides.
@@ -115,54 +105,6 @@ test("ClaudeCodeHostTrim.TheEnvironmentHoldsNoCacheVariable", () =>
     const settings = await rig.jsonFile(0, "settings.json");
     assert.deepEqual(Object.keys(settings).sort(), ["disableClaudeAiConnectors", "hooks"], "the session's settings hold more than the hooks and the connectors switch");
   }));
-
-// The relay runs on the model its setting names, else the first of the facts' candidate words the account has on, at the setting's effort, else the
-// lowest the CLI takes; a setting the account does not offer warns once, naming it, and the default stands.
-test("ClaudeCodeHostTrim.TheRelayRunsOnTheSettingsOrTheCheapestOnAndTheLowestEffort", async () => {
-  const startedWith = async (settings, models) => {
-    let out = null;
-    await withHost({ settings: { ...claudeRoutes("sonnet"), ...settings }, roleRoutes: ROLES, edit: relayFacts(models) }, async (rig) => {
-      rig.engine.logStart("info");
-      rig.call("THE-WORDS", carriedTurn("cc-low", "haiku", "low", "THE-WORDS"));
-      const child = await rig.process(0);
-      const logs = await rig.engine.logTake();
-      out = { model: valueAfter(child.argv, "--model"), effort: valueAfter(child.argv, "--effort"), logs };
-    });
-    return out;
-  };
-  // An account offering sonnet and opus with opus off: the cheapest on is sonnet, at the lowest effort.
-  const plain = await startedWith({}, { haiku: false, "claude-haiku-5-5": false, opus: false, "claude-opus-5-5": false });
-  assert.equal(plain.model, "sonnet");
-  assert.equal(plain.effort, "low");
-  // A setting that names a model and an effort is the relay's.
-  const named = await startedWith({ relay_model: "sonnet", relay_effort: "high" }, { haiku: false });
-  assert.equal(named.model, "sonnet");
-  assert.equal(named.effort, "high");
-  // A setting the account does not offer warns once, naming it, and the default stands.
-  const off = await startedWith({ relay_model: "opus" }, { haiku: false, "claude-haiku-5-5": false, opus: false, "claude-opus-5-5": false });
-  assert.equal(off.model, "sonnet");
-  assert.equal(off.logs.filter((one) => one.includes("[WARN ") && one.includes("opus")).length, 1, off.logs.join("\n"));
-});
-
-// A candidate word matches a model id exactly first, else the newest id that holds it: `haiku` is `claude-haiku-5-5` when the alias is off; with no
-// candidate at all the relay uses the facts' first word and warns once.
-test("ClaudeCodeHostTrim.TheRelayModelMatchesAnIdOrAFamily", async () => {
-  const startedWith = async (models) => {
-    let out = null;
-    await withHost({ second: "sonnet", roleRoutes: ROLES, edit: relayFacts(models) }, async (rig) => {
-      rig.engine.logStart("info");
-      rig.call("THE-WORDS", carriedTurn("cc-low", "haiku", "low", "THE-WORDS"));
-      const child = await rig.process(0);
-      out = { model: valueAfter(child.argv, "--model"), logs: await rig.engine.logTake() };
-    });
-    return out;
-  };
-  assert.equal((await startedWith({ haiku: false })).model, "claude-haiku-5-5");
-  const none = await startedWith({ haiku: false, "claude-haiku-5-5": false, sonnet: false, "claude-sonnet-5-5": false, opus: false, "claude-opus-5-5": false,
-    "sonnet[1m]": false, "opus[1m]": false, opusplan: false, best: false, default: false, fable: false, "claude-opus-5-5": false });
-  assert.equal(none.model, "haiku", "with no candidate the relay does not use the facts' first word");
-  assert.equal(none.logs.filter((one) => one.includes("[WARN ")).length, 1, none.logs.join("\n"));
-});
 
 // ---- a carried turn's figures --------------------------------------------------------------------------------------------------
 
@@ -185,12 +127,13 @@ async function carriedThreeCalls(rig) {
   const asked = messagesWritten(child)[1];
   assert.equal(decisionOf(await startOf(rig, child, "TOOL-USE-81", asked)), "allow");
   line(child, taskStarted("AGENT-81", "TOOL-USE-81"));
+  line(child, outcomeLine("TOOL-USE-81", "AGENT-81"));
   line(child, subagentLine("TOOL-USE-81", "msg_1", THINKING, usage(20, 19980, 0, 10, "5m")));
   line(child, subagentLine("TOOL-USE-81", "msg_2", THINKING, usage(5, 20000, 4995, 20, "5m")));
   line(child, subagentLine("TOOL-USE-81", "msg_3", THINKING, usage(5, 25000, 4995, 30, "5m")));
   line(child, subagentLine("TOOL-USE-81", "msg_3", TEXT("THE-ANSWER"), usage(5, 25000, 4995, 30, "5m")));
   line(child, taskDone("AGENT-81", "TOOL-USE-81"));
-  line(child, resultLine("started"));
+  line(child, hostResult());
   const body = (await post).body;
   await rig.settle();
   return body;
@@ -213,12 +156,13 @@ test("ClaudeCodeHostTrim.ASubagentsFiguresAreReadFromItsAssistantLinesOnce", () 
   }));
 
 // The turn's tokens are counted once: they ride the call's answer, which the host files from, and the host's result, which also carries the subagent's tokens
-// for the time it ran, adds no record of them (the plugin files only the host's own turns).
+// for the time it ran, adds no record of them (the host's own conversation spent nothing).
 test("ClaudeCodeHostTrim.ACarriedTurnsFiguresRideTheAnswerAndAreNotFiledBesideIt", () =>
   withHost({ second: "sonnet", roleRoutes: ROLES }, async (rig) => {
     const body = await carriedThreeCalls(rig);
     assert.equal(body.prompt_tokens, 75000);
-    const records = await rig.engine.awaitUsage((list) => list.length > 0);
+    await rig.settle();
+    const records = rig.engine.usage;
     const mine = records.filter((one) => one.tokens_in === 75000);
     assert.equal(mine.length, 0, `a carried turn's tokens were filed beside the answer that carries them: ${JSON.stringify(records)}`);
   }));
@@ -233,6 +177,7 @@ test("ClaudeCodeHostTrim.AnEndedSessionReportsItsBackgroundSubagentEndedAndIsNoC
     await child.awaitLines(2);
     assert.equal(decisionOf(await startOf(rig, child, "TOOL-USE-91", messagesWritten(child)[1])), "allow");
     line(child, taskStarted("AGENT-91", "TOOL-USE-91"));
+    line(child, outcomeLine("TOOL-USE-91", "AGENT-91"));
     await rig.settle();
     line(child, { type: "result", subtype: "error_during_execution", is_error: true, stop_reason: "tool_use", usage: { input_tokens: 2, output_tokens: 134 } });
     child.exit(1);

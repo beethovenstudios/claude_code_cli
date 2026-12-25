@@ -117,7 +117,7 @@ function requestOf(spec, dir, hookLine) {
   if (spec.mode !== "mcp") return request;
   const definition = (name, prompt) => ({ name, description: "A probe subagent", model: "haiku", prompt, tools: ["echo"], server: SERVER });
   const subagents = [definition(spec.agent, spec.body)];
-  Object.assign(request, { server_name: SERVER, agent_namespace: NAMESPACE, subagents, subagent_served: [], start_models: ["haiku"], served: ["echo"] });
+  Object.assign(request, { server_name: SERVER, agent_namespace: NAMESPACE, subagents, subagent_served: [], served: ["echo"] });
   request.relay.mcp = [forward(process.execPath), forward(STUB)];
   return request;
 }

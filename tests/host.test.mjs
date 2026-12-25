@@ -1,26 +1,21 @@
-// The host conversation: one process that carries every agent as a subagent, replayed from the recorded process runs and driven by hand.
+// The host conversation: one process that carries every agent as a subagent, driven by hand.
 // SPDX-License-Identifier: Apache-2.0
 //
-// Each case loads the plugin on the product's facts (the host block in place) with the routes the recorded runs carried, brings the host up
-// the way a coordinator agent's first turn does, and plays the made-up Claude on the process's lines. A recorded run is replayed by
-// ClaudeReplay (tests/rig.mjs): the CLI's lines are printed as recorded, each line the recording's driver wrote is held to the line the library
-// wrote, and each recorded hook input is sent at its moment.
+// Each case loads the plugin on the product's facts (the host block in place), brings the host up the way a coordinator agent's first turn does,
+// and plays the made-up Claude on the process's lines.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CARRIED_PROMPT, ClaudeReplay, agentOf, bringUpHost, carriedTurn, controlsWritten, decisionOf, definitionNamedFor, definitionsOf, expectStartAnswer,
-  facts, initLine, messagesWritten, mintedTicketOf, recorded, recordedJson, recordedLines, resultLine, startOf, subagentSays, taskDone, taskStarted, ticketOf, toolResultLine,
-  toolUseLine, updatedOf, withHost,
+  agentOf, bringUpHost, carriedTurn, decisionOf, definitionNamedFor, definitionsOf, facts, hostResult, messagesWritten, orderOf, outcomeLine, recorded, recordedJson, startOf, subagentSays, taskDone, taskStarted, withHost,
 } from "./rig.mjs";
-import { loadPlugin } from "./harness.mjs";
+import { loadPlugin, runVendor, withPlugin } from "./harness.mjs";
 
 const line = (child, object) => child.line(JSON.stringify(object));
 const has = (whole, part) => whole.includes(part);
 /** A barrier on the plugin's lane: answered once everything queued before it was handled. */
 const barrier = (rig) => rig.engine.ask("account", "status", {});
-const TOOLS = ["Task", "mcp__bvn__echo", "mcp__bvn__slow"];
 
 // The host session starts with every subagent definition and Beethoven's server, and forwards each subagent's text: the CLI's own tools stay
 // off but the subagent tool and the tool that continues a subagent it started (SendMessage), the session is kept on disk so a finished subagent can
@@ -37,7 +32,7 @@ test("ClaudeCodeCli.HostReplayTheHostSessionsStart", () =>
     assert.ok(adjacent("--tools", "Agent,SendMessage"), JSON.stringify(args));
     // The agents are project agent files of the session's folder: a JSON list given with --agents drops each agent's own cache lifetime, and a
     // plugin folder's agents ignore the servers they name.
-    assert.ok(!args.includes("--plugin-dir"), "the agents were given as a plugin folder");
+    assert.ok(adjacent("--plugin-dir", `${dir}/mod`), "the mod is not the one plugin folder given");
     assert.ok(!args.includes("--agents"), "the agents were given as a JSON list");
     assert.ok((await rig.engine.folderLog()).writes.some((one) => /\/claude_config\/agents\//.test(one)), "no agent file was written in the config folder");
     assert.ok(adjacent("--mcp-config", `${dir}/mcp.json`));
@@ -65,8 +60,8 @@ test("ClaudeCodeCli.HostReplayTheHostSessionsStart", () =>
       assert.equal(block.host.background, true, "a start rewritten into the background returns at once");
       assert.ok(!("model_switch" in block.host), "no coordinator agent sits in the host's conversation, so nothing switches its model");
       assert.notEqual(block.one_model_per_process, true);
-      assert.equal(block.host.relay_models[0], "haiku", "the relay's cheapest candidate is haiku, as every recorded host session ran");
-      assert.ok(!("model" in block.host), "the relay's model is chosen from its candidates and the account, not fixed by the facts");
+      assert.equal(block.host.model, "haiku", "the host's own conversation is asked nothing and runs on haiku, as every recorded host session ran");
+      assert.equal(block.host.continues, true);
     }
     {
       // The MCP request carries the hook's call id, the hook runs under the shell the CLI's own Bash tool uses, the session is one process that takes many
@@ -127,101 +122,8 @@ test("ClaudeCodeCli.HostReplayTheHostSessionsStart", () =>
     }
   }));
 
-// Each subagent's text is forwarded as a line naming it: the carried call's reply is that text, and it arrives before the call that started the
-// subagent ends.
-test("ClaudeCodeCli.HostReplayEachSubagentsTextForwardedAsALineNamingIt", () =>
-  withHost({ second: "haiku" }, async (rig) => {
-    const { child } = await bringUpHost(rig);
-    const high = definitionNamedFor(await definitionsOf(rig), "haiku", "high");
-    assert.notEqual(high, "");
-    const replay = new ClaudeReplay("process_c4d_forwarded_text");
-    replay.skipWritten(1);
-    replay.mapName("bvn_2", high);
-    const call = rig.call(CARRIED_PROMPT, carriedTurn("cc-high", "haiku", "high", CARRIED_PROMPT));
-    await replay.play(rig, child);
-    const answer = (await call).body;
-    assert.equal(answer.error, "", answer.error);
-    assert.equal(answer.content, "CC1-DONE CC1-SUB-ECHO");
-    assert.ok(replay.played.length >= 1);
-    expectStartAnswer(replay.played[0], CARRIED_PROMPT);
-  }));
-
-// A start rewritten onto the definition its call is for, its model in the input: the host is asked to start the subagent by a ticket, its start is
-// rewritten onto the definition and the words the carried call was given, and the subagent's usage is its model's share of the result while it ran,
-// the host's own usage taken off since the host runs the same model.
-test("ClaudeCodeCli.HostReplayAStartRewrittenOntoAnotherDefinitionItsModelInTheInput", () =>
-  withHost({ second: "haiku" }, async (rig) => {
-    const { child } = await bringUpHost(rig);
-    const high = definitionNamedFor(await definitionsOf(rig), "haiku", "high");
-    assert.notEqual(high, "");
-    const replay = new ClaudeReplay("process_c4b_rewrite");
-    replay.skipWritten(1);
-    replay.mapName("bvn_2", high);
-    const call = rig.call(CARRIED_PROMPT, carriedTurn("cc-high", "haiku", "high", CARRIED_PROMPT));
-    await replay.play(rig, child);
-    const answer = (await call).body;
-    assert.equal(answer.error, "", answer.error);
-    assert.equal(answer.content, "CC1-DONE CC1-SUB-ECHO", "the subagent's reply was not the call's answer");
-    assert.ok(replay.played.length >= 2);
-    expectStartAnswer(replay.played[0], CARRIED_PROMPT);
-    assert.equal(decisionOf(replay.played[1].answer), "allow", "the subagent's call of the server was refused");
-    // The subagent's figures are those of its own assistant lines (one message here), whole input first: 2 fresh, none read, 1,564 written; 24 out.
-    // They ride the call's answer and are filed with it by the host, not by the plugin.
-    assert.equal(answer.prompt_tokens, 2 + 1564);
-    assert.equal(answer.cached_tokens, 0);
-    assert.equal(answer.cache_written_tokens, 1564);
-    assert.equal(answer.completion_tokens, 24);
-  }));
-
-// A background start returns at once and its call stays open until the subagent ends: the host's turn ends while the subagent runs, nothing is
-// written to stop it and nothing is killed.
-test("ClaudeCodeCli.HostReplayABackgroundStartReturnsAtOnceAndItsCallStaysOpen", () =>
-  withHost({ second: "sonnet" }, async (rig) => {
-    const { child } = await bringUpHost(rig);
-    const high = definitionNamedFor(await definitionsOf(rig), "sonnet", "high");
-    assert.notEqual(high, "");
-    const replay = new ClaudeReplay("process_c4c_background");
-    replay.skipWritten(1);
-    replay.mapName("bvn_2", high);
-    let done = false;
-    const call = rig.call(CARRIED_PROMPT, carriedTurn("cc-high", "sonnet", "high", CARRIED_PROMPT));
-    call.then(() => { done = true; }).catch(() => {});
-    await replay.playUntilInput(rig, child);
-    await replay.takeInput(child);
-    // The host's turn ends while the subagent runs, so the carried call is still open.
-    await replay.playUntilInput(rig, child);
-    await rig.settle();
-    await barrier(rig);
-    assert.equal(done, false, "the background subagent's call ended with its start's acknowledgement");
-    assert.deepEqual(controlsWritten(child, "interrupt"), [], "an interrupt was written while a carried subagent runs");
-    assert.equal(child.killed, false);
-  }));
-
-// A carried call's usage is its subagent's own: the subagent's end brings a host turn nobody asked for, which ends no turn; the call ends once,
-// after the host's turn and after its subagent's text; the subagent's usage is its model's share of each result while it ran, the host's own taken
-// off where the host runs the same model. (The recording holds two subagents; the library holds the second request until the first turn ends, so the
-// second is cut.)
-test("ClaudeCodeCli.HostReplayACarriedCallsUsageIsItsSubagentsOwn", () =>
-  withHost({ second: "sonnet" }, async (rig) => {
-    const { child } = await bringUpHost(rig);
-    const replay = new ClaudeReplay("process_c4a_two_at_once");
-    replay.skipWritten(1);
-    replay.dropNaming(["AGENT-02", "TOOL-USE-03", "TOOL-USE-04", "T-c3a00002"]);
-    const first = rig.call("FIRST-WORDS", carriedTurn("cc-low", "haiku", "low", "FIRST-WORDS"));
-    await replay.playUntilInput(rig, child);
-    await replay.takeInput(child);
-    await replay.play(rig, child);
-    const answer = (await first).body;
-    assert.equal(answer.error, "", answer.error);
-    // The subagent's figures are the sum of its own assistant lines (two messages): the whole input of each, what was read, and the output each line reports.
-    assert.equal(answer.prompt_tokens, (2 + 898 + 665) + (2 + 1563 + 105));
-    assert.equal(answer.cached_tokens, 898 + 1563);
-    assert.equal(answer.cache_written_tokens, 665 + 105);
-    assert.equal(answer.completion_tokens, 24 + 8);
-  }));
-
-// Two plain calls on two routes of different models ride the one host: each start is rewritten onto its own model's definition, and the second
-// request is written after the first turn ends (a request written while a turn runs is held).
+// Two plain calls on two routes of different models ride the one host: each is an order of its own naming its model's definition, and the
+// second is written while the first runs.
 test("ClaudeCodeCli.TwoCarriedCallsAtOnceEachRunOnTheirOwnModel", () =>
   withHost({ second: "sonnet" }, async (rig) => {
     const { child } = await bringUpHost(rig);
@@ -231,29 +133,17 @@ test("ClaudeCodeCli.TwoCarriedCallsAtOnceEachRunOnTheirOwnModel", () =>
     assert.ok(low !== "" && high !== "" && low !== high);
     rig.call("FIRST-WORDS", carriedTurn("cc-low", "haiku", "low", "FIRST-WORDS"));
     await child.awaitLines(2);
-    const firstLine = messagesWritten(child)[1];
-    assert.equal(agentOf(firstLine), low);
     rig.call("SECOND-WORDS", carriedTurn("cc-high", "sonnet", "high", "SECOND-WORDS"));
-    await barrier(rig);
-    assert.equal(messagesWritten(child).length, 2, "the second request was written into the turn that runs");
-    // The first start is rewritten onto the haiku definition, and its subagent starts.
-    const first = await startOf(rig, child, "TOOL-USE-71", firstLine);
-    assert.equal(decisionOf(first), "allow", JSON.stringify(first));
-    assert.equal(updatedOf(first).subagent_type, low);
-    assert.equal(updatedOf(first).model, "haiku");
-    assert.ok(updatedOf(first).prompt.endsWith("FIRST-WORDS"));
-    line(child, taskStarted("AGENT-71", "TOOL-USE-71"));
-    await rig.settle();
-    // The first turn ends; the held request is written then, as a turn of its own.
-    line(child, resultLine("started"));
     await child.awaitLines(3);
-    const secondLine = messagesWritten(child)[2];
-    assert.equal(agentOf(secondLine), high);
-    const second = await startOf(rig, child, "TOOL-USE-72", secondLine);
-    assert.equal(decisionOf(second), "allow", JSON.stringify(second));
-    assert.equal(updatedOf(second).subagent_type, high);
-    assert.equal(updatedOf(second).model, "sonnet");
-    assert.ok(updatedOf(second).prompt.endsWith("SECOND-WORDS"));
+    const [first, second] = messagesWritten(child).slice(1);
+    assert.equal(agentOf(first), low);
+    assert.equal(agentOf(second), high);
+    assert.ok(orderOf(first).text.endsWith("FIRST-WORDS"), first);
+    assert.ok(orderOf(second).text.endsWith("SECOND-WORDS"), second);
+    for (const [at, asked] of [first, second].entries()) {
+      const decided = await startOf(rig, child, `TOOL-USE-7${at + 1}`, asked);
+      assert.equal(decisionOf(decided), "allow", JSON.stringify(decided));
+    }
   }));
 
 // Claude Code's routes keep their conversation: its one host process continues a subagent it started, so the calls of one piece of work ride one
@@ -283,125 +173,50 @@ async function finishFirstTurn(rig, child, name, route, model, effort, words, ta
   const started = await startOf(rig, child, use, messagesWritten(child).at(-1));
   assert.equal(decisionOf(started), "allow", JSON.stringify(started));
   line(child, taskStarted(task, use));
-  line(child, toolResultLine(use, "Async agent launched successfully."));
+  line(child, outcomeLine(use, task));
   line(child, subagentSays(task, `claude-${model}-5-5`, said));
   line(child, taskDone(task, use));
-  line(child, resultLine("relayed"));
+  line(child, hostResult());
   const body = (await one).body;
   assert.equal(body.error, "", body.error);
   return body;
 }
 
-/** A later turn of the named conversation: the host is asked to continue the subagent @p task, and the continue's hook is answered. */
-async function continueTurn(rig, child, name, route, model, effort, words, task, use, written) {
-  const next = rig.call(words, carriedTurn(route, model, effort, words, { conversation: name }));
-  await child.awaitLines(written);
-  const later = messagesWritten(child).at(-1);
-  assert.ok(later.includes(task), `the later turn did not ask the host to continue the subagent its first turn started: ${later}`);
-  assert.equal(agentOf(later), "", `the later turn asked the host for a new subagent: ${later}`);
-  const ticket = mintedTicketOf(later);
-  assert.notEqual(ticket, "", later);
-  const sendInput = { to: task, message: ticket };
-  line(child, toolUseLine(use, "SendMessage", sendInput));
-  await rig.settle();
-  const continued = await rig.hook(0, { hook_event_name: "PreToolUse", tool_name: "SendMessage", tool_use_id: use, tool_input: sendInput });
-  return { next, continued };
-}
-
-// A later turn of a named conversation continues the subagent its first turn started: the host is asked to send that subagent the ticket of the
-// later turn, and the continue's hook is answered with the later turn's words alone (the subagent holds the earlier ones), sent to the same subagent.
+// A later turn of a named conversation continues the subagent its first turn started: the order names that subagent and holds the later
+// turn's words alone (the subagent holds the earlier ones), and the send the mod makes of it is allowed.
 test("ClaudeCodeCli.ANamedConversationsLaterTurnContinuesItsSubagent", () =>
   withHost({ second: "sonnet" }, async (rig) => {
     const { child } = await bringUpHost(rig);
     await finishFirstTurn(rig, child, "plan#1/A", "cc-high", "sonnet", "high", "FIRST-WORDS", "AGENT-81", "TOOL-USE-81", "FIRST-ANSWER");
-    const { continued } = await continueTurn(rig, child, "plan#1/A", "cc-high", "sonnet", "high", "SECOND-WORDS", "AGENT-81", "TOOL-USE-82", 3);
-    assert.equal(decisionOf(continued), "allow", JSON.stringify(continued));
-    assert.equal(updatedOf(continued).to, "AGENT-81");
-    const words = updatedOf(continued).message;
-    assert.ok(words.endsWith("SECOND-WORDS"), JSON.stringify(continued));
-    assert.ok(!words.includes("FIRST-WORDS"), `the subagent was given again what it already holds: ${words}`);
+    rig.call("SECOND-WORDS", carriedTurn("cc-high", "sonnet", "high", "SECOND-WORDS", { conversation: "plan#1/A" }));
+    await child.awaitLines(3);
+    const later = messagesWritten(child).at(-1);
+    const order = orderOf(later);
+    assert.equal(order.do, "continue", later);
+    assert.equal(order.id, "AGENT-81");
+    assert.ok(order.text.endsWith("SECOND-WORDS"), later);
+    assert.ok(!order.text.includes("FIRST-WORDS"), `the subagent was given again what it already holds: ${order.text}`);
+    const decided = await startOf(rig, child, "TOOL-USE-82", later);
+    assert.equal(decisionOf(decided), "allow", JSON.stringify(decided));
   }));
 
-// A request asked for while a host turn nobody asked for runs (the CLI began it on a background subagent's end) is held until that turn has ended:
-// a line written while it runs would join it, and its one result, the host's own, would end no turn of the request's. The held request is written
-// once the host's own turn is over, and that turn answers no one.
-test("ClaudeCodeCli.ARequestAskedForWhileAHostTurnNobodyAskedForRunsIsHeldUntilItEnds", () =>
-  withHost({ second: "sonnet" }, async (rig) => {
-    const { child } = await bringUpHost(rig);
-    const lines = recordedLines("process_c4a_two_at_once.ndjson").map((one) => JSON.parse(one));
-    const init = lines.filter((one) => one.type === "system" && one.subtype === "init").at(-1);
-    const result = lines.filter((one) => one.type === "result").at(-1);
-    assert.ok(init && result);
-    // The CLI begins a turn of its own, and a plain call's request is asked for while it runs.
-    line(child, init);
-    await rig.settle();
-    let done = false;
-    const call = rig.call("THE-CALLS-WORDS", carriedTurn("cc-high", "sonnet", "high", "THE-CALLS-WORDS"));
-    call.then(() => { done = true; }).catch(() => {});
-    await barrier(rig);
-    assert.equal(messagesWritten(child).length, 1, "a request asked for while a host turn nobody asked for runs was written into it");
-    // The turn nobody asked for ends: it answers no one, and the held request is written now.
-    line(child, result);
-    await child.awaitLines(2);
-    await barrier(rig);
-    assert.equal(done, false, "the turn nobody asked for answered the held request");
-  }));
-
-/** Each host turn nobody asked for (the CLI begins one on each background subagent's end, and its result names a task notification as its origin)
- *  ends as the host's own: it ends no coordinator's turn and no call's, so every asked turn still answers its call. */
-async function expectUnaskedTurnsEndAsTheHostsOwn(stem, calls, dropSecond, replayLater, firstText = undefined) {
-  await withHost({ second: "sonnet" }, async (rig) => {
-    const { child } = await bringUpHost(rig);
-    const replay = new ClaudeReplay(stem);
-    replay.skipWritten(1);
-    if (dropSecond) replay.dropNaming(["AGENT-02", "TOOL-USE-03", "TOOL-USE-04", "T-c3a00002"]);
-    const sent = [];
-    for (let at = 0; at < calls; at += 1) {
-      await replay.playUntilInput(rig, child);
-      if (at > 0 && sent.length > 0) await sent.at(-1);
-      sent.push(rig.call(`WORDS-${at}`, carriedTurn("cc-high", "sonnet", "high", `WORDS-${at}`)));
-      await replay.takeInput(child);
-      if (at > 0 && !replayLater) {
-        const later = messagesWritten(child).at(-1);
-        assert.notEqual(agentOf(later), "", `the later turn was not asked as a start of a subagent: ${later}`);
-        assert.notEqual(ticketOf(later), "", later);
-        sent.pop();
-        const first = (await sent.at(-1)).body;
-        assert.equal(first.error, "");
-        if (firstText !== undefined) assert.equal(first.content, firstText, "the first carried turn's reply was not its subagent's answer");
-        return;
-      }
-    }
-    await replay.play(rig, child);
-    for (const call of sent) assert.equal((await call).body.error, "");
-  });
+// The cost a result reports is the process's running total: each result of the host's own conversation reports its own share, one of a turn
+// the CLI began on a subagent's end included, and the shares add up to what the process spent.
+test("ClaudeCodeCli.EachResultsCostIsItsOwnShareOfTheProcessTotalOnTheHostSession", async () => {
+  const lines = [{ total_cost_usd: 0.001 }, { total_cost_usd: 0.0025, origin: { type: "task-notification" } }]
+    .map((one) => JSON.stringify({ type: "result", subtype: "success", is_error: false, result: "", usage: {}, ...one }));
+  const events = await withPlugin({}, ({ engine }) => runVendor(engine, `let state = { mode: "mcp", server: "bvn" };
+const events = [];
+for (const line of ${JSON.stringify(lines)}) {
+  const read = v.cliLine({ line, state });
+  state = read.state;
+  for (const event of read.events) events.push(event);
 }
-
-test("ClaudeCodeCli.EachHostTurnNobodyAskedForEndsAsTheHostsOwnTwoAtOnce", () => expectUnaskedTurnsEndAsTheHostsOwn("process_c4a_two_at_once", 1, true, true));
-test("ClaudeCodeCli.EachHostTurnNobodyAskedForEndsAsTheHostsOwnAContinuedAgent", () => expectUnaskedTurnsEndAsTheHostsOwn("process_c4e_continue", 2, false, false, "NOTED"));
-
-// The cost a result reports is the process's running total: a host process reports each result's own share, a turn nobody asked for included, and
-// the costs reported add up to what the process spent. The capture's costs were scrubbed to 0, so its three results are priced here.
-test("ClaudeCodeCli.EachResultsCostIsItsOwnShareOfTheProcessTotalOnTheHostSession", () =>
-  withHost({ second: "sonnet" }, async (rig) => {
-    const priced = [0.001, 0.0025, 0.004];
-    const { child } = await bringUpHost(rig);
-    const replay = new ClaudeReplay("process_c4a_two_at_once");
-    replay.skipWritten(1);
-    replay.dropNaming(["AGENT-02", "TOOL-USE-03", "TOOL-USE-04", "T-c3a00002"]);
-    replay.priceResults(priced);
-    const first = rig.call("FIRST-WORDS", carriedTurn("cc-low", "haiku", "low", "FIRST-WORDS"));
-    await replay.playUntilInput(rig, child);
-    await replay.takeInput(child);
-    await replay.play(rig, child);
-    await first;
-    // The call ends at its subagent's end, but the results the capture prints after that line may still be queued for the library: a round trip
-    // through the vendor's VM behind all of the process's output reads the sum once every printed line has been folded.
-    await rig.settle();
-    await barrier(rig);
-    const sum = rig.engine.usage.reduce((total, record) => total + (record.cost_usd ?? 0), 0);
-    assert.ok(Math.abs(sum - priced.at(-1)) < 1e-12, `the costs reported add up to ${sum}, not what the process spent`);
-  }));
+globalThis.bvnCase = JSON.stringify(events);`));
+  const shares = events.filter((one) => one.name === "usage").map((one) => one.cost_usd);
+  assert.equal(shares.length, 2, JSON.stringify(events));
+  assert.ok(Math.abs(shares[0] - 0.001) < 1e-12 && Math.abs(shares[1] - 0.0015) < 1e-12, `the costs reported are ${JSON.stringify(shares)}`);
+});
 
 // A coordinator agent and a plain call share the one process: the coordinator agent starts the host and a plain call that comes after it is a
 // subagent of that same host, not a process of its own.
@@ -419,8 +234,7 @@ test("ClaudeCodeCli.ACoordinatorAgentAndAPlainCallShareTheOneProcess", () =>
     assert.notEqual(agentOf(messages[1]), "", `the plain call was not asked of the host as a start of a subagent: ${messages[1]}`);
   }));
 
-// A host a plain call starts is given no word of the call: the one line the library writes is the request to start the subagent, with its ticket,
-// and the call's own words ride the start's answer and never the line.
+// A host a plain call starts is written one line, the order that starts the call's subagent.
 test("ClaudeCodeCli.AHostAPlainCallStartsWritesNoFirstMessage", () =>
   withHost({ settings: {} }, async (rig) => {
     rig.call("THE-CALLERS-OWN-WORDS", { agent: "x" });
@@ -428,11 +242,10 @@ test("ClaudeCodeCli.AHostAPlainCallStartsWritesNoFirstMessage", () =>
     await child.awaitLines(1);
     await rig.settle();
     const lines = child.lines();
-    assert.equal(lines.length, 1, "the start wrote more than the request to start the subagent");
-    const content = lines[0].message.content;
-    assert.notEqual(agentOf(content), "", content);
-    assert.notEqual(ticketOf(content), "", content);
-    assert.ok(!content.includes("THE-CALLERS-OWN-WORDS"), "the call's words were written as the host's first message");
+    assert.equal(lines.length, 1, "the start wrote more than the order");
+    const order = orderOf(lines[0].message.content);
+    assert.equal(order.do, "start", JSON.stringify(lines[0]));
+    assert.ok(order.text.includes("THE-CALLERS-OWN-WORDS"), order.text);
   }));
 
 // A host a plain call starts names no server of Beethoven's in its own server file (its prompt holds none of the tools), and every definition it was
@@ -459,22 +272,22 @@ test("ClaudeCodeCli.AHostAPlainCallStartsNamesNoServerAndEveryDefinitionHoldsIts
     }
   }));
 
-// A host a coordinator agent starts runs on the host's own prompt and model, with no word of the coordinator agent: the coordinator agent's system
-// prompt and words reach the CLI only as the prompt of the subagent the host starts for it.
+// A host a coordinator agent starts runs on the facts' model with no effort and no prompt of anyone's: the coordinator agent's system
+// prompt and words reach the CLI only in the order for its subagent.
 test("ClaudeCodeCli.AHostACoordinatorAgentStartsRunsOnTheHostsOwnPromptAndModel", () =>
   withHost({ settings: {} }, async (rig) => {
     const { child } = await bringUpHost(rig);
     const system = await rig.file(0, "system.md");
-    assert.ok(system.includes("You are Beethoven's host session"), system);
-    assert.ok(!system.includes("be brief"), `the host was started on the coordinator agent's system prompt: ${system}`);
+    assert.ok(!system.includes("begin the day"), `the host was started on the coordinator agent's words: ${system}`);
     assert.equal(child.argv[child.argv.indexOf("--model") + 1], "haiku", "the host does not run on its own model");
+    assert.ok(!child.argv.includes("--effort"), "the host was given an effort");
     const messages = messagesWritten(child);
     assert.equal(messages.length, 1);
-    assert.ok(!messages[0].includes("begin the day"), `the coordinator agent's words were written as a message of the host: ${messages[0]}`);
+    assert.equal(orderOf(messages[0]).do, "start", messages[0]);
   }));
 
 // The prompt a carried call's subagent is started on holds the call's context segments in their place: the context leads the call's own words, in
-// the answer to the start's hook.
+// the order for its start.
 test("ClaudeCodeCli.ACarriedCallsPromptHoldsItsContext", () =>
   withHost({ second: "sonnet" }, async (rig) => {
     const { child } = await bringUpHost(rig);
@@ -486,56 +299,9 @@ test("ClaudeCodeCli.ACarriedCallsPromptHoldsItsContext", () =>
     assert.notEqual(agentOf(content), "", content);
     const printed = await startOf(rig, child, "TOOL-USE-31", content);
     assert.equal(decisionOf(printed), "allow", JSON.stringify(printed));
-    const prompt = updatedOf(printed).prompt;
+    const prompt = orderOf(content).text;
     assert.ok(prompt.includes("SEGMENT-FACT-123"), `the call's context is not in its subagent's prompt: ${prompt}`);
     assert.ok(prompt.includes("THE-CALLS-OWN-WORDS"), prompt);
     assert.ok(prompt.indexOf("SEGMENT-FACT-123") < prompt.indexOf("THE-CALLS-OWN-WORDS"), "the context does not lead the call's words");
   }));
 
-// A request held behind a host turn is written when the host is free, never into a turn that has just begun. The host ends its turn without
-// starting the first request's subagent, so that request is asked once more, which begins a turn; the request that was held behind the first turn
-// stays held behind this one (a message written while a turn runs joins that turn and shares its one result), and is written when it ends.
-test("ClaudeCodeCli.ARequestHeldBehindAHostTurnIsNotWrittenIntoTheTurnThatBeginsAtItsEnd", () =>
-  withHost({ second: "sonnet" }, async (rig) => {
-    rig.call("FIRST-CALLS-WORDS", carriedTurn("cc-high", "sonnet", "high", "FIRST-CALLS-WORDS"));
-    const child = await rig.process(0);
-    await child.awaitLines(1);
-    rig.call("SECOND-CALLS-WORDS", carriedTurn("cc-low", "haiku", "low", "SECOND-CALLS-WORDS"));
-    await barrier(rig);
-    assert.equal(child.lines().length, 1, "the second request was written into the host's running turn");
-    line(child, resultLine("nothing started"));
-    await child.awaitLines(2);
-    await barrier(rig);
-    assert.equal(child.lines().length, 2, "the request held behind the first turn was written into the turn that had just begun");
-    line(child, resultLine("nothing started"));
-    await child.awaitLines(3);
-  }));
-
-/** The result of a turn the CLI began itself on a background subagent's end: it names a task notification as its origin. */
-const notificationResultLine = () => ({ ...resultLine("noted"), origin: { type: "task-notification" } });
-
-// A turn the CLI began on a subagent's end is the host's own even when a request's line was written just before it began: the line was written to
-// a free host, the CLI took the subagent's end first, and the result of that turn names the task notification as its origin. It is not the turn of
-// the written line, so the request is not counted as missed: it is not written again and its call does not fail, however many such turns end before
-// the host reaches the line. When the host reads the line and starts the subagent, the start is admitted.
-test("ClaudeCodeCli.ATurnTheCliBeganOnASubagentsEndIsNotTheTurnOfALineWrittenJustBeforeIt", () =>
-  withHost({ second: "sonnet" }, async (rig) => {
-    const { child } = await bringUpHost(rig);
-    let done = false;
-    const call = rig.call("CARRIED-WORDS", carriedTurn("cc-low", "haiku", "low", "CARRIED-WORDS"));
-    call.then(() => { done = true; }).catch(() => {});
-    await child.awaitLines(2);
-    const asked = messagesWritten(child).at(-1);
-    assert.notEqual(ticketOf(asked), "", asked);
-    for (let own = 1; own <= 2; own += 1) {
-      line(child, initLine("claude-haiku-5-5", TOOLS));
-      line(child, notificationResultLine());
-      await rig.settle();
-      await barrier(rig);
-      assert.equal(child.lines().length, 2, `the result of the CLI's own turn number ${own} was taken for the end of the written line's turn`);
-      assert.equal(done, false, `the result of the CLI's own turn number ${own} failed the call`);
-    }
-    line(child, initLine("claude-haiku-5-5", TOOLS));
-    const decided = await startOf(rig, child, "TOOL-USE-LATE", asked);
-    assert.equal(decisionOf(decided), "allow", `the start the host made when it reached the line was not admitted: ${JSON.stringify(decided)}`);
-  }));
