@@ -1,0 +1,6 @@
+{
+  "name": "bvn",
+  "version": "0.1.0",
+  "description": "Carries Beethoven's orders to subagents with no model between.",
+  "author": { "name": "Beethoven Studios" }
+}

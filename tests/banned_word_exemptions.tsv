@@ -5,3 +5,5 @@
 #           are excused. Empty: the whole file.
 #   reason  why the text stays
 LICENSE	kind	ANY KIND, either express or	the Apache-2.0 licence's own legal text
+mod/hooks/register.js	kind	origin?.kind	Claude Code's own field of a prompt's origin
+tests/mod_world.mjs	kind	{ kind: origin }	Claude Code's own field of a prompt's origin

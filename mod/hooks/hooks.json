@@ -1,0 +1,4 @@
+{
+  "description": "Carries Beethoven's orders to subagents with no model between.",
+  "modules": ["./register.js"]
+}
