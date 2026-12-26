@@ -134,16 +134,18 @@ test("ClaudeCodeCli.TwoCarriedCallsAtOnceEachRunOnTheirOwnModel", () =>
     rig.call("FIRST-WORDS", carriedTurn("cc-low", "haiku", "low", "FIRST-WORDS"));
     await child.awaitLines(2);
     rig.call("SECOND-WORDS", carriedTurn("cc-high", "sonnet", "high", "SECOND-WORDS"));
+    // One order is out at a time: the second is written once the first one's outcome is read.
+    const decided = await startOf(rig, child, "TOOL-USE-71", messagesWritten(child)[1]);
+    assert.equal(decisionOf(decided), "allow", JSON.stringify(decided));
+    child.line(JSON.stringify(outcomeLine("TOOL-USE-71", "AGENT-71")));
     await child.awaitLines(3);
     const [first, second] = messagesWritten(child).slice(1);
     assert.equal(agentOf(first), low);
     assert.equal(agentOf(second), high);
     assert.ok(orderOf(first).text.endsWith("FIRST-WORDS"), first);
     assert.ok(orderOf(second).text.endsWith("SECOND-WORDS"), second);
-    for (const [at, asked] of [first, second].entries()) {
-      const decided = await startOf(rig, child, `TOOL-USE-7${at + 1}`, asked);
-      assert.equal(decisionOf(decided), "allow", JSON.stringify(decided));
-    }
+    const then = await startOf(rig, child, "TOOL-USE-72", second);
+    assert.equal(decisionOf(then), "allow", JSON.stringify(then));
   }));
 
 // Claude Code's routes keep their conversation: its one host process continues a subagent it started, so the calls of one piece of work ride one

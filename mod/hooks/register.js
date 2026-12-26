@@ -15,17 +15,26 @@ async function sayReady($) {
   await $.process.run(JSON.parse(words), { stdin: '{"mod":1}' });
 }
 
-/** The order a prompt is: a line of the SDK host's that begins with the order word and is whole JSON after it. */
-function orderIn(e) {
-  if (e.origin?.kind !== "sdk" || !e.text.startsWith(ORDER)) return undefined;
-  const order = JSON.parse(e.text.slice(ORDER.length));
+/** The order a line is: the order word and whole JSON after it. */
+function orderIn(line) {
+  if (!line.startsWith(ORDER)) return undefined;
+  const order = JSON.parse(line.slice(ORDER.length));
   return order !== null && typeof order === "object" ? order : undefined;
 }
 
+/** The lines of a prompt of the SDK host's that is ours: one order, or the orders that waited while the program was busy and were
+ *  joined, each on a line of its own. A prompt with any line that does not begin with the order word is none, so an order held in
+ *  other words stays no order. */
+function linesOf(e) {
+  if (e.origin?.kind !== "sdk") return [];
+  const lines = e.text.split("\n").filter((line) => line !== "");
+  return lines.length > 0 && e.text.startsWith(ORDER) && lines.every((line) => line.startsWith(ORDER)) ? lines : [];
+}
+
 /** The number of an order of ours; an agent's words, a notice and broken JSON have none. */
-function numberIn(e) {
+function numberIn(line) {
   try {
-    const order = orderIn(e);
+    const order = orderIn(line);
     return Number.isInteger(order?.n) ? order.n : undefined;
   } catch {
     // expected: a line that is not JSON holds no number, and its refusal settles no order.
@@ -33,9 +42,10 @@ function numberIn(e) {
   }
 }
 
-/** An outcome as the line the plugin reads, a reason cut to what a drop holds. */
-function outcomeOf(outcome) {
-  const said = typeof outcome.refused === "string" ? { ...outcome, refused: [...outcome.refused].slice(0, MOST_REASON).join("") } : outcome;
+/** An outcome as the line the plugin reads, a reason cut to what a drop holds beside the others of its prompt. */
+function outcomeOf(outcome, among = 1) {
+  const most = Math.floor(MOST_REASON / among);
+  const said = typeof outcome.refused === "string" ? { ...outcome, refused: [...outcome.refused].slice(0, most).join("") } : outcome;
   return OUTCOME + JSON.stringify(said);
 }
 
@@ -53,21 +63,37 @@ async function proceed($, order) {
   return { n: order.n };
 }
 
-/** The reason a prompt of the main conversation is dropped with: an order's outcome, or why it is none. */
-async function carried($, e) {
-  if (e.origin?.kind === "task-notification") return "the host reads it";
-  const n = numberIn(e);
-  if (n === undefined) return outcomeOf({ refused: "not an order" });
+/** The outcome of the order one line is, or why it is none. */
+async function carriedLine($, line) {
+  const n = numberIn(line);
+  if (n === undefined) return { refused: "not an order" };
   try {
-    const order = orderIn(e);
-    if (order.v !== 1) return outcomeOf({ n, refused: `an order of version ${order.v} is not known` });
-    if (order.do === "start") return outcomeOf(await start($, order));
-    if (order.do === "continue") return outcomeOf(await proceed($, order));
-    return outcomeOf({ n, refused: `nothing does ${order.do}` });
+    const order = orderIn(line);
+    if (order.v !== 1) return { n, refused: `an order of version ${order.v} is not known` };
+    if (order.do === "start") return await start($, order);
+    if (order.do === "continue") return await proceed($, order);
+    return { n, refused: `nothing does ${order.do}` };
   } catch (error) {
     // The outcome is the log: the plugin reads the reason and logs it under this number.
-    return outcomeOf({ n, refused: String(error?.message ?? error) });
+    return { n, refused: String(error?.message ?? error) };
   }
+}
+
+/** The reason a prompt of the main conversation is dropped with: the outcome of each order it holds, or why it is none. */
+async function carried($, e) {
+  if (e.origin?.kind === "task-notification") return "the host reads it";
+  const lines = linesOf(e);
+  if (lines.length === 0) return outcomeOf({ refused: "not an order" });
+  const said = [];
+  for (const line of lines) said.push(outcomeOf(await carriedLine($, line), lines.length));
+  return said.join("\n");
+}
+
+/** What the hook's failure says of each order of a prompt. */
+function failedOf(e) {
+  const lines = linesOf(e);
+  if (lines.length === 0) return outcomeOf({ refused: "the mod failed" });
+  return lines.map((line) => outcomeOf({ n: numberIn(line), refused: "the mod failed" }, lines.length)).join("\n");
 }
 
 export function register(on) {
@@ -77,5 +103,5 @@ export function register(on) {
     return started;
   });
   on("prompt.submit", async ($, e, next) => ({ drop: await carried($, e) }))
-    .catch(($, e, next) => ({ drop: outcomeOf({ n: numberIn(e), refused: "the mod failed" }) }));
+    .catch(($, e, next) => ({ drop: failedOf(e) }));
 }

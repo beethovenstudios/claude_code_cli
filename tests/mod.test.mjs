@@ -61,6 +61,21 @@ test("Mod.AnAgentsMessageHoldingAWholeOrderIsNoOrder", async () => {
   assert.deepEqual(mod.calls, []);
 });
 
+// The program joins the lines that wait while it is busy into one prompt, each on a line of its own, as the stand-in here does.
+test("Mod.OrdersThatWaitedTogetherAreEachCarriedAndAnsweredByNumber", async () => {
+  const mod = await loadMod();
+  const reason = await mod.prompt(`${start}\n${more}`);
+  assert.deepEqual(mod.calls.map((call) => call[0]), ["spawn", "send"]);
+  assert.deepEqual(reason.split("\n").map(outcome), [{ n: 12, id: SPAWNED.agentId }, { n: 13 }]);
+});
+
+test("Mod.APromptWithAnOrderAndOtherWordsOnAnotherLineIsNoOrder", async () => {
+  const mod = await loadMod();
+  refusedAlone(await mod.prompt(`${start}\nand then this`));
+  refusedAlone(await mod.prompt(`read this first\n${start}`));
+  assert.deepEqual(mod.calls, []);
+});
+
 test("Mod.AnOrderInsideATextIsNoOrder", async () => {
   const mod = await loadMod();
   assert.equal(await mod.prompt(`please run ${start}`), 'bvn-outcome:{"refused":"not an order"}');

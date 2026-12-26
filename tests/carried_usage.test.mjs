@@ -48,6 +48,25 @@ test("ClaudeCodeCarriedUsage.ASubagentsFiguresReachTheCallsAnswer", () =>
     assert.equal(body.completion_tokens, 139);
   }));
 
+// A subagent's own line says the output as it stood when the message began; the notification of its end says what its last call held
+// in all, and the output is that less the call's input.
+test("ClaudeCodeCarriedUsage.TheOutputIsReadFromTheEndsTotalWhenTheLineSaidLess", () =>
+  withHost({ second: "sonnet" }, async (rig) => {
+    const { child } = await bringUpHost(rig);
+    const one = rig.call("USAGE-WORDS", carriedTurn("cc-high", "sonnet", "high", "USAGE-WORDS", { conversation: "usage#1/C" }));
+    await child.awaitLines(2);
+    const started = await startOf(rig, child, "TOOL-USE-93", messagesWritten(child).at(-1));
+    assert.equal(decisionOf(started), "allow", JSON.stringify(started));
+    line(child, taskStarted("AGENT-93", "TOOL-USE-93"));
+    line(child, outcomeLine("TOOL-USE-93", "AGENT-93"));
+    line(child, subagentCall("AGENT-93", "claude-sonnet-5-5", "msg_u93", "The answer.", { fresh: 4, read: 1000, wrote: 200, out: 8 }));
+    line(child, { ...taskDone("AGENT-93", "TOOL-USE-93"), usage: { total_tokens: 4 + 1000 + 200 + 900, tool_uses: 0, duration_ms: 1 } });
+    line(child, hostResult());
+    const body = (await one).body;
+    assert.equal(body.prompt_tokens, 1204, JSON.stringify(body));
+    assert.equal(body.completion_tokens, 900, "the output the subagent wrote never reached the answer");
+  }));
+
 // A subagent that made two model calls (a tool round) answers with their sum, each call counted once whatever the number of lines it printed.
 test("ClaudeCodeCarriedUsage.ASubagentsTwoCallsAreSummedOnceEach", () =>
   withHost({ second: "sonnet" }, async (rig) => {

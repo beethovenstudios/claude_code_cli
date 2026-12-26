@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { agentOf, bringUpHost, definitionsOf, messagesWritten, withHost } from "./rig.mjs";
+import { agentOf, bringUpHost, definitionsOf, messagesWritten, withHost, outcomeLine, startOf } from "./rig.mjs";
 
 const PLANNER_TOOLS = ["read_file", "list_files", "history", "run"];
 const CHAT_TOOLS = ["read_file", "memorize"];
@@ -45,6 +45,9 @@ test("ClaudeCodeRoleDefinitions.ARolesFirstCallThatBringsNoToolsAndItsNextBothRu
     rig.call(...callOf("planner", []));
     await child.awaitLines(2);
     rig.call(...callOf("planner", PLANNER_TOOLS, "SECOND-WORDS"));
+    // One order is out at a time: the second is written once the first one's outcome is read.
+    await startOf(rig, child, "TOOL-USE-P1", messagesWritten(child)[1]);
+    child.line(JSON.stringify(outcomeLine("TOOL-USE-P1", "AGENT-P1")));
     await child.awaitLines(3);
     const agents = await definitionsOf(rig);
     for (const content of messagesWritten(child).slice(1)) {

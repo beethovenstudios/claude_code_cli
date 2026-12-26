@@ -56,6 +56,17 @@ test("ClaudeCodeOwnTools.AnAgentWithNoToolsIsGivenNoServer", async () => {
   assert.equal(files.bare.server, "", "a server that names no tool lists every one of them");
 });
 
+// A hosted agent can make no call of the CLI's own, so none that only waits: what it lists is Beethoven's server's tools and nothing else.
+test("ClaudeCodeOwnTools.AHostedAgentListsNoToolOfTheCliSoItCanSendNoWaitCall", async () => {
+  const files = await agentFiles([definition("worker", "sonnet", ["create_file", "read_file"]), definition("bare", "haiku", [])]);
+  for (const [name, file] of Object.entries(files)) {
+    for (const tool of file.tools.split(",").map((one) => one.trim()).filter(Boolean)) {
+      assert.match(tool, /^mcp__bvn__/, name + " lists a tool of the CLI's own: " + tool);
+    }
+  }
+  assert.ok(files.worker.tools !== "", "the definition with tools lists none");
+});
+
 test("ClaudeCodeOwnTools.TheAdvisorIsSwitchedOff", async () => {
   const plan = await withPlugin({}, ({ engine }) => runVendor(engine, `globalThis.bvnCase = JSON.stringify(v.cliStart(${JSON.stringify(start([]))}));`));
   assert.equal(plan.env_set.CLAUDE_CODE_DISABLE_ADVISOR_TOOL, "1", JSON.stringify(plan.env_set));
