@@ -66,6 +66,12 @@
       "name": "tool_done"
     },
     {
+      "context_window": 1000000,
+      "max_output": 128000,
+      "model": "claude-haiku-5-5",
+      "name": "model_limits"
+    },
+    {
       "name": "reply",
       "text": "The subagent read needle.txt and reported this text:\n\n```\nthe NEEDLE is here\n```\n\nI used the subagent type `fork`. None of the agent types were listed in my context, so I forked myself, which inherits this conversation."
     },
@@ -85,6 +91,9 @@
   "logged": [],
   "state": {
     "cost_total": 0.00230628,
+    "limits": {
+      "claude-haiku-5-5": "1000000/128000"
+    },
     "mode": "text",
     "schema": false,
     "server": ""
