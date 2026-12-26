@@ -48,7 +48,7 @@ test("ClaudeCodeCli.TheProductPluginStartsOnTheLibraryAndProvidesEverySlot", () 
     }
     assert.ok(!("loopback" in m.capabilities), "claude_code_cli has no use for the loopback grant");
     assert.deepEqual(m.capabilities.process.programs, ["claude"]);
-    assert.equal(m.capabilities.process.max_live, 1);
+    assert.equal(m.capabilities.process.max_live, 2);
     assert.equal(m.capabilities.process.per, "plugin");
     assert.equal(m.capabilities.locale.prefix, "web_claude_code_cli__");
     assert.equal(started.id, ID);
